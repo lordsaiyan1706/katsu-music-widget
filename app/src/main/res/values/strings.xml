@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">music widget™</string>
+    <string name="brand_two_line">music\nwidget™</string>
+
+    <string name="widget_1x1_label">Now Playing (1×1)</string>
+    <string name="widget_2x1_label">Compact Player (2×1)</string>
+    <string name="widget_2x2_label">Full Player (2×2)</string>
+    <string name="widget_4x1_label">Minimal Bar (4×1)</string>
+    <string name="widget_4x2_label">Expanded Player (4×2)</string>
+    <string name="widget_1x1_desc">Mini player with pixel artwork and transport controls.</string>
+    <string name="widget_2x1_desc">Compact player with volume knob and progress.</string>
+    <string name="widget_2x2_desc">The signature player: display, rotary knob and favourite.</string>
+    <string name="widget_4x1_desc">Wide minimal bar with artwork and controls.</string>
+    <string name="widget_4x2_desc">Everything: equalizer, knob, shuffle and repeat.</string>
+
+    <string name="listener_service_label">music widget™ media access</string>
+
+    <string name="cd_play_pause">Play or pause</string>
+    <string name="cd_previous">Previous track</string>
+    <string name="cd_next">Next track</string>
+    <string name="cd_like">Favourite</string>
+    <string name="cd_shuffle">Shuffle</string>
+    <string name="cd_repeat">Repeat</string>
+    <string name="cd_volume_down">Volume down</string>
+    <string name="cd_volume_up">Volume up</string>
+    <string name="cd_volume_panel">Open volume knob</string>
+    <string name="cd_open_player">Open music app</string>
+
+    <string name="state_now_playing">Now playing</string>
+    <string name="state_paused">Paused</string>
+    <string name="state_nothing">Nothing playing</string>
+    <string name="state_nothing_sub">Press play to resume</string>
+    <string name="state_no_access">Setup needed</string>
+    <string name="state_no_access_sub">Tap to allow access</string>
+    <string name="unknown_artist">Unknown artist</string>
+
+    <string name="volume_title">Volume</string>
+    <string name="volume_hint">Drag the knob · tap − / +</string>
+
+    <string name="how_it_works">• Media access uses Android\'s notification-listener permission, the only way an app may see and control other players\' sessions. Notifications themselves are never read or stored.\n\n• Home-screen widgets cannot receive drag gestures. Tap the left side of the knob for volume down, the right side for volume up, and the centre for a full draggable knob.\n\n• Favourite uses the player\'s own like / library action when it publishes one (or a heart rating). Otherwise the track is saved to this app\'s local favourites.\n\n• Shuffle and repeat work with players that expose them through their media session.\n\n• The equalizer is a launcher-side frame loop and the clock is a system chronometer, so the app is not woken up for them. Progress bars refresh only while music plays and the screen is on.</string>
+</resources>

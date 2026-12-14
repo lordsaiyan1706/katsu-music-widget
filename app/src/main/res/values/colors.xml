@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Design tokens: music widget(TM) -->
+<resources>
+    <color name="mw_body">#FFEAE7E1</color>
+    <color name="mw_body_dark">#FF2C2C2E</color>
+    <color name="mw_surface">#FFFFFFFF</color>
+    <color name="mw_display">#FF0F0F0F</color>
+    <color name="mw_accent">#FFFF6A00</color>
+    <color name="mw_accent_pressed">#FFE35A00</color>
+    <color name="mw_text">#FF222222</color>
+    <color name="mw_text_secondary">#FF858585</color>
+    <color name="mw_text_pixel">#FFE6E6E6</color>
+    <color name="mw_text_on_dark">#FFE6E6E6</color>
+    <color name="mw_icon_dark_theme">#FFE6E4E0</color>
+    <color name="mw_grille">#FF1E1E1E</color>
+    <color name="mw_grille_dark">#FF0C0C0D</color>
+    <color name="mw_launcher_bg">#FFEAE7E1</color>
+</resources>

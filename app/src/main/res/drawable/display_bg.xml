@@ -1,0 +1,12 @@
+<!-- Recessed monochrome display: light lip below, dark bezel, near-black glass. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape><corners android:radius="11dp"/><gradient android:angle="270" android:startColor="#40000000" android:endColor="#80FFFFFF"/></shape>
+    </item>
+    <item android:top="0.8dp" android:left="0.8dp" android:right="0.8dp" android:bottom="1.2dp">
+        <shape><corners android:radius="10dp"/><solid android:color="#FF060606"/></shape>
+    </item>
+    <item android:top="1.6dp" android:left="1.6dp" android:right="1.6dp" android:bottom="2dp">
+        <shape><corners android:radius="9dp"/><gradient android:angle="270" android:startColor="#FF181818" android:endColor="#FF0B0B0B"/></shape>
+    </item>
+</layer-list>

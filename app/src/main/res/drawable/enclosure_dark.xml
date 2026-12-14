@@ -1,0 +1,18 @@
+<!-- Device enclosure: soft drop shadow, plastic bevel, matte face and a top highlight edge. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="4dp" android:left="0.5dp" android:right="0.5dp">
+        <shape><corners android:radius="20dp"/><solid android:color="#30000000"/></shape>
+    </item>
+    <item android:top="2dp" android:left="1dp" android:right="1dp" android:bottom="1dp">
+        <shape><corners android:radius="19dp"/><solid android:color="#50000000"/></shape>
+    </item>
+    <item android:left="1.5dp" android:right="1.5dp" android:bottom="2dp">
+        <shape><corners android:radius="18dp"/><gradient android:angle="270" android:startColor="#FF1E1E20" android:endColor="#FF141415"/></shape>
+    </item>
+    <item android:left="1.5dp" android:right="1.5dp" android:bottom="4dp">
+        <shape><corners android:radius="18dp"/><gradient android:angle="270" android:startColor="#FF353538" android:endColor="#FF2A2A2C"/></shape>
+    </item>
+    <item android:left="1.5dp" android:right="1.5dp" android:bottom="4dp">
+        <shape><corners android:radius="18dp"/><stroke android:width="0.8dp" android:color="#33FFFFFF"/></shape>
+    </item>
+</layer-list>

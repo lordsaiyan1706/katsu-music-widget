@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MusicWidget" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/mw_accent</item>
+        <item name="android:colorPrimary">@color/mw_body</item>
+        <item name="android:windowBackground">@color/mw_body</item>
+        <item name="android:statusBarColor">@color/mw_body</item>
+        <item name="android:navigationBarColor">@color/mw_body</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:textColorPrimary">@color/mw_text</item>
+        <item name="android:textColorSecondary">@color/mw_text_secondary</item>
+    </style>
+
+    <style name="Theme.MusicWidget.VolumeDialog" parent="android:Theme.Material.Light.Dialog.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.35</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:colorAccent">@color/mw_accent</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+    </style>
+</resources>

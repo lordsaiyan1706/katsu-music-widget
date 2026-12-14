@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Progress bar + elapsed / total time. Elapsed time is a Chronometer, so the
+     launcher ticks it without waking the app. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/progress_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="5dp"
+    android:orientation="vertical">
+
+    <ProgressBar
+        android:id="@+id/progress"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:minHeight="3dp"
+        android:maxHeight="3dp"
+        android:max="1000"
+        android:progress="0"
+        android:progressDrawable="@drawable/progress_track" />
+
+    <LinearLayout
+        android:id="@+id/time_row"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal">
+
+        <Chronometer
+            android:id="@+id/time_elapsed"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:includeFontPadding="false"
+            android:textColor="@color/mw_text_pixel"
+            android:textSize="7sp" />
+
+        <TextView
+            android:id="@+id/time_total"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:includeFontPadding="false"
+            android:textColor="@color/mw_text_pixel"
+            android:textSize="7sp" />
+    </LinearLayout>
+</LinearLayout>

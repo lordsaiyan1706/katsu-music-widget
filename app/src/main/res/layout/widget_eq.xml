@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Pixel equalizer. While playing, an indeterminate ProgressBar loops a frame
+  animation inside the launcher (no app wake-ups). When paused, a static frame shows.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/eq_box"
+    android:layout_width="34dp"
+    android:layout_height="16dp">
+
+    <ImageView
+        android:id="@+id/eq_static"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitEnd"
+        android:src="@drawable/eq_idle"
+        android:importantForAccessibility="no" />
+
+    <ProgressBar
+        android:id="@+id/eq_anim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:indeterminate="true"
+        android:indeterminateOnly="true"
+        android:indeterminateDrawable="@drawable/eq_anim"
+        android:indeterminateTint="@color/mw_text_pixel"
+        android:minWidth="8dp"
+        android:maxWidth="200dp"
+        android:minHeight="4dp"
+        android:maxHeight="100dp"
+        android:visibility="gone"
+        android:importantForAccessibility="no" />
+</FrameLayout>

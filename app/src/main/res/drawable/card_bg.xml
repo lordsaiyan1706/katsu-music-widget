@@ -1,0 +1,5 @@
+<!-- Settings card: a raised panel in the enclosure material. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="2dp"><shape><corners android:radius="16dp"/><solid android:color="#14000000"/></shape></item>
+    <item android:bottom="2dp"><shape><corners android:radius="16dp"/><gradient android:angle="270" android:startColor="#FFF5F3EF" android:endColor="#FFEDEAE4"/><stroke android:width="0.8dp" android:color="#99FFFFFF"/></shape></item>
+</layer-list>

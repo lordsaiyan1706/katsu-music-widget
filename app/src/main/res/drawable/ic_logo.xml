@@ -1,0 +1,7 @@
+<!-- music widget(TM) mark: a heavy cross-hammer glyph and an octagon "button". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="40dp" android:height="18dp" android:viewportWidth="44" android:viewportHeight="20">
+    <path android:fillColor="#00000000" android:strokeColor="#FF161616" android:strokeWidth="5.2" android:strokeLineCap="butt"
+        android:pathData="M3.2,16.8 L14.6,5.4 M4.2,5.8 L11,12.6 M10.4,1.6 L18.4,9.6"/>
+    <path android:fillColor="#FF161616"
+        android:pathData="M38.85,13.25 L34.25,17.85 L27.75,17.85 L23.15,13.25 L23.15,6.75 L27.75,2.15 L34.25,2.15 L38.85,6.75 Z"/>
+</vector>

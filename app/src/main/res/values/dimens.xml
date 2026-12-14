@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="mw_screw">6dp</dimen>
+    <dimen name="mw_screw_margin">6dp</dimen>
+    <dimen name="mw_tab_w">30dp</dimen>
+    <dimen name="mw_tab_h">9dp</dimen>
+    <dimen name="mw_tab_overhang">5dp</dimen>
+</resources>

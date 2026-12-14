@@ -1,0 +1,128 @@
+# music widget™
+
+Industrial, hardware-styled music widgets for the Android home screen. A small cream (or charcoal) device with screws, a speaker grille, a dot-matrix display, tactile buttons, an orange accent and a rotary volume knob. It controls whatever is playing on the phone.
+
+![All five widgets, light and dark](docs/previews/showcase.png)
+
+| Size | Widget | Contents |
+| --- | --- | --- |
+| 1×1 | Now Playing | Pixel artwork, equalizer, ◀◀ ▶ ▶▶ |
+| 2×1 | Compact Player | Knob, title / artist, progress + time, artwork, transport, ♡ |
+| 2×2 | Full Player | Signature layout: grille, knob, "Now playing" display with source badge, transport, ♡ |
+| 4×1 | Minimal Bar | Artwork, title / artist, inline progress, transport, ♡ |
+| 4×2 | Expanded Player | Large display with equalizer, knob, transport, ♡, shuffle / repeat |
+
+All five sizes can be resized. Layouts re-measure at the size the launcher actually provides (see *Rendering*).
+
+## Build
+
+Requirements: JDK 17+, Android SDK 35.
+
+```bash
+./gradlew assembleDebug            # app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest        # unit + rendering tests (writes docs/previews/*.png)
+python3 tools/update_previews.py   # refresh the widget-picker preview images from those renders
+python3 tools/gen_assets.py        # regenerate button / grille / equalizer drawables
+```
+
+- Kotlin 2.0, AGP 8.7, Gradle 8.14.
+- minSdk 26 (Android 8.0), targetSdk 35.
+- Dependencies: `androidx.core` and `androidx.media` (for the compat shuffle/repeat API). No Glance, no Compose.
+
+After installing, open the app once and tap **Allow media access**, then add a widget from the launcher (or use **+ Add** in the app).
+
+## Architecture
+
+```
+app/src/main/java/com/katsu/musicwidget/
+├── widget/            AppWidget side
+│   ├── WidgetSize           5 form factors: layout, design size, features, font sizes
+│   ├── MusicWidgetProvider  one provider subclass per size (separate picker entries)
+│   ├── WidgetRenderer       NowPlaying snapshot → RemoteViews
+│   ├── WidgetMetrics        measures each layout at the instance's real size
+│   ├── WidgetUpdater        debounced full updates, partial progress / knob frames
+│   └── WidgetActionReceiver button + knob taps
+├── media/
+│   ├── MediaListenerService NotificationListenerService: session access + change callbacks
+│   ├── MediaSessions        active-session selection, NowPlaying snapshot, capabilities
+│   ├── PlayerCommands       transport, like, shuffle, repeat (with fallbacks)
+│   └── NowPlaying           immutable snapshot
+├── audio/             Volume (local STREAM_MUSIC or remote/cast session), Haptics
+├── render/            PixelFont (5×7 bitmap font), DitherArt, KnobRenderer
+├── design/            WidgetTheme (light / dark tokens)
+├── prefs/             Prefs (SharedPreferences)
+└── ui/                MainActivity (setup, live previews, settings), VolumeActivity + KnobView
+```
+
+### Rendering approach (and why not Glance)
+
+The design needs exact pixel typography, dithered monochrome artwork and a lit rotary knob. Glance can't produce those faithfully, so the widgets use classic `RemoteViews`:
+
+- **Static chrome is XML.** That covers:
+  - the enclosure layer-lists (soft shadow, bevel, matte face, highlight rim)
+  - the tactile button selectors, where the cap travels down and darkens when pressed and the glyph moves with it
+  - vector icons, screws, the grille perforations and the logo mark
+  - a tiled grain texture, clipped to the enclosure outline on Android 12+.
+- **Pixel-exact content is drawn into bitmaps:**
+  - the display text, in a hand-made 5×7 font with descenders and accent folding (é → e); other scripts fall back to the system monospace font
+  - Floyd–Steinberg dithered album art
+  - procedural placeholders (a vinyl record when there's no artwork, a padlock when setup is needed)
+  - the player's monochrome app badge
+  - the knob.
+- **Measure, then render.** `WidgetMetrics` inflates the same RemoteViews locally at the width and height the launcher reports for that instance. It reads the real slot sizes (title width, artwork, knob) and then renders bitmaps 1:1 for those slots, so text is never blurry and ellipsizes correctly. A second pass caps the artwork to a share of the display. On Android 12+ it also shrinks the buttons when the transport row would overflow, for example on a narrow phone 2×2.
+
+### Media integration
+
+Android only lets an app list and control other apps' media sessions (`MediaSessionManager.getActiveSessions`) if it holds an enabled `NotificationListenerService`. `MediaListenerService` exists for that purpose: it doesn't read notifications. It:
+
+- tracks active sessions and prefers one that is playing, so any player works, not just Spotify;
+- registers `MediaController.Callback`s and pushes debounced widget updates on metadata or playback changes;
+- ticks progress bars only while playing and the screen is on, at an adaptive interval (duration ÷ 200, clamped to 1–5 s), sending one `partiallyUpdateAppWidget` per size;
+- follows media volume, so knobs rotate when the hardware volume keys are used.
+
+How each control degrades:
+
+| Control | Order of attempts |
+| --- | --- |
+| Play / pause, next, previous | `MediaController` transport controls → system media-key event (works even without access) |
+| Favourite ♡ | Player's own custom action (like / favourite / library / heart…) → heart or thumb `Rating` → app-local favourites list |
+| Shuffle / repeat | Compat session modes (`MediaControllerCompat`) → player custom action → shown dimmed if unsupported |
+| Artwork | `ALBUM_ART` / `ART` / `DISPLAY_ICON` bitmaps → content URIs → pixel-art placeholder |
+| Tap on display / body | Player's `sessionActivity` → its launch intent → this app |
+
+### Volume knob
+
+- **Widget:** the left third of the knob turns volume down and the right third turns it up, by a configurable 1–3 steps. Volume is set through `AudioManager` on `STREAM_MUSIC`, or through the session's remote volume when casting. Each change animates the knob: 6 eased frames as partial updates, rotating the indicator and knurling while the arc fills and lights orange, then a settle frame. A haptic tick fires if enabled.
+- **Centre tap:** opens `VolumeActivity`, a small translucent panel with a fully draggable `KnobView`. It uses relative rotation, so grabbing it never makes the value jump, gives a haptic detent per volume step and a stronger tick at the ends, and has −/+ buttons.
+
+## Platform limitations
+
+- **No drag gestures on home-screen widgets.** RemoteViews only deliver clicks. This is why the widget knob uses tap zones plus a separate panel for dragging, as described above. Long-press is also unavailable to widgets: the launcher uses it to move or resize them.
+- **Notification access is required for metadata and third-party control.** Without it, the widgets show a *Setup needed* state, and play/pause/next/previous still work through media-key events.
+- **"Like" is not a standard media-session action.** Players expose it differently, or not at all. If nothing usable is published, ♡ saves the track to a local favourites list shown in the app.
+- **Shuffle and repeat state** is only readable from sessions built on the compat or Media3 APIs, or through custom actions. Otherwise the buttons still send the command but can't show the current state.
+- **Animation budget.** RemoteViews can't run arbitrary animations:
+  - the equalizer is an `animation-list` looped by an indeterminate `ProgressBar` inside the launcher
+  - elapsed time is a `Chronometer` (shown as `MM:SS`)
+  - the knob animates with a few partial updates.
+
+  Nothing wakes the app every frame. Some launchers pause or throttle widget animations, and the equalizer can be turned off in the app.
+- **Visual details that vary by version.** Grain clipping and button scaling need Android 12+. On Android 8–11 the grain is off and buttons keep their design size.
+- **Launcher variance.** Cell sizes differ between launchers. Layouts use weights and re-measure on resize (`onAppWidgetOptionsChanged`); very small custom sizes can still truncate text, which then ellipsizes.
+
+## Testing
+
+`./gradlew testDebugUnitTest` runs Robolectric with native graphics:
+
+- `WidgetRenderTest` inflates each widget's real RemoteViews, applies and measures it, and writes PNGs:
+  - every size in light and dark
+  - the setup, idle and no-artwork / long-title states
+  - phone and tablet cell sizes (`resize_*`).
+- `BehaviourTest` covers:
+  - widget placement
+  - knob taps changing the real media volume by the configured number of steps
+  - knob angle mapping and time formatting
+  - the app and volume screens rendering.
+- `PixelFontTest` checks glyph coverage, word wrap and ellipsizing.
+
+There was no emulator or device available while building this, so behaviour on real launchers (Pixel Launcher, One UI, Nova, …) and with real players still needs checking by hand.
