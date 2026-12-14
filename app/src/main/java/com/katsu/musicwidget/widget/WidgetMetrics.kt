@@ -26,6 +26,8 @@ object WidgetMetrics {
         val badge: Int,
         /** Inner width of the display panel. */
         val display: Int,
+        /** Inner height of the display panel. */
+        val displayHeight: Int = 0,
         /** Available / required width of the transport row (< 1 means the buttons overflow). */
         val transportFit: Float = 1f,
     )
@@ -54,6 +56,7 @@ object WidgetMetrics {
                 knob = minOf(w(R.id.knob), h(R.id.knob)),
                 badge = h(R.id.source_icon),
                 display = w(R.id.display),
+                displayHeight = h(R.id.display),
                 transportFit = transportFit(view.findViewById(R.id.transport)),
             )
         } catch (e: Exception) {
@@ -67,14 +70,20 @@ object WidgetMetrics {
 
     private fun transportFit(row: ViewGroup?): Float {
         if (row == null) return 1f
-        var need = row.paddingLeft + row.paddingRight
-        for (i in 0 until row.childCount) {
-            val c = row.getChildAt(i)
+        val need = requiredWidth(row)
+        return if (need <= 0) 1f else (row.width.toFloat() / need).coerceAtMost(1f)
+    }
+
+    /** Width the row's fixed-size buttons ask for (nested groups summed, since they get squeezed). */
+    private fun requiredWidth(group: ViewGroup): Int {
+        var need = group.paddingLeft + group.paddingRight
+        for (i in 0 until group.childCount) {
+            val c = group.getChildAt(i)
             if (c.visibility == View.GONE) continue
             val lp = c.layoutParams as? ViewGroup.MarginLayoutParams
-            need += c.measuredWidth + (lp?.leftMargin ?: 0) + (lp?.rightMargin ?: 0)
+            need += (if (c is ViewGroup) requiredWidth(c) else c.measuredWidth) + (lp?.leftMargin ?: 0) + (lp?.rightMargin ?: 0)
         }
-        return if (need <= 0) 1f else (row.width.toFloat() / need).coerceAtMost(1f)
+        return need
     }
 
     fun clear() = cache.evictAll()

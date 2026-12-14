@@ -127,5 +127,7 @@ class WidgetRenderTest {
         render(WidgetSize.S2x1, WidgetDims(170f, 100f), np(), WidgetTheme.LIGHT, "resize_2x1_phone")
         render(WidgetSize.S4x1, WidgetDims(340f, 90f), np(), WidgetTheme.LIGHT, "resize_4x1_phone")
         render(WidgetSize.S4x2, WidgetDims(520f, 260f), np(), WidgetTheme.LIGHT, "resize_4x2_tablet")
+        // 2x1 stretched across four columns (as placed on a real phone)
+        render(WidgetSize.S2x1, WidgetDims(370f, 165f), np(), WidgetTheme.LIGHT, "resize_2x1_wide")
     }
 }

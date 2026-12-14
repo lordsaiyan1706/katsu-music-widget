@@ -16,6 +16,7 @@ import com.katsu.musicwidget.design.WidgetTheme
 import com.katsu.musicwidget.media.NowPlaying
 import com.katsu.musicwidget.prefs.Prefs
 import com.katsu.musicwidget.render.DitherArt
+import com.katsu.musicwidget.render.EnclosureRenderer
 import com.katsu.musicwidget.render.KnobRenderer
 import com.katsu.musicwidget.render.PixelFont
 import com.katsu.musicwidget.ui.MainActivity
@@ -50,38 +51,58 @@ object WidgetRenderer {
         val ctx = r.context
         val density = ctx.resources.displayMetrics.density
         val scale = r.dims.scale(r.size)
-        val dot = { dp: Float -> (dp * density * scale.coerceIn(0.9f, 1.15f)).roundToInt().coerceAtLeast(1) }
-        val titleDot = dot(r.size.titleDotDp)
-        val artistDot = dot(r.size.artistDotDp)
-        val labelDot = dot(r.size.labelDotDp)
-
         val wPx = r.dims.widthPx(density)
         val hPx = r.dims.heightPx(density)
-        val skeleton = { btnScale: Float, artCap: Int ->
+
+        val skeleton = { btnScale: Float, artCap: Int, dots: Dots ->
             // Skeleton with placeholder bitmaps of the right heights.
-            base(r, btnScale, artCap).also { rv ->
+            base(r, btnScale, artCap, dots).also { rv ->
                 if (r.size.hasText) {
-                    rv.setImageViewBitmap(R.id.title, stub(titleDot * (7 * r.size.titleLines + (r.size.titleLines - 1))))
-                    rv.setImageViewBitmap(R.id.artist, stub(artistDot * 7))
+                    rv.setImageViewBitmap(R.id.title, stub(dots.title * (7 * r.size.titleLines + (r.size.titleLines - 1))))
+                    rv.setImageViewBitmap(R.id.artist, stub(dots.artist * 7))
                 }
-                if (r.size.hasNowLabel) rv.setImageViewBitmap(R.id.now_label, stub(labelDot * 7))
+                if (r.size.hasNowLabel) rv.setImageViewBitmap(R.id.now_label, stub(dots.label * 7))
                 rv.setImageViewResource(R.id.art, R.drawable.art_measure)
             }
         }
-        // Pass 1 finds the display width and whether the buttons fit; pass 2 measures the
-        // final arrangement (artwork capped to a share of the display, buttons shrunk to fit).
-        val key = "${r.size}:$wPx:$hPx:$titleDot:$scale"
-        val pre = WidgetMetrics.measure(ctx, "$key:pre", wPx, hPx) { skeleton(scale, 0) }
+        // Pass 1: display size and whether the buttons fit. The pixel font is then sized from the
+        // display itself, so text keeps the reference proportions however the widget is resized.
+        // Pass 2 measures the final arrangement (artwork capped, buttons shrunk to fit).
+        val key = "${r.size}:$wPx:$hPx:$scale"
+        val pre = WidgetMetrics.measure(ctx, "$key:pre", wPx, hPx) { skeleton(scale, 0, Dots(2, 2, 2)) }
+        val dots = dotsFor(r.size, pre, density)
         val artCap = (pre.display * r.size.artMaxFraction).roundToInt().coerceAtLeast(1)
         val btnScale = if (Build.VERSION.SDK_INT >= 31) scale * (pre.transportFit * 0.98f).coerceAtMost(1f) else scale
-        val slots = WidgetMetrics.measure(ctx, "$key:$artCap:$btnScale", wPx, hPx) { skeleton(btnScale, artCap) }
+        val slots = WidgetMetrics.measure(ctx, "$key:$artCap:$btnScale:$dots", wPx, hPx) { skeleton(btnScale, artCap, dots) }
 
-        val rv = base(r, btnScale, artCap)
-        content(r, rv, slots, titleDot, artistDot, labelDot)
+        val rv = base(r, btnScale, artCap, dots)
+        content(r, rv, slots, dots.title, dots.artist, dots.label)
+        rv.setImageViewBitmap(
+            R.id.chrome,
+            EnclosureRenderer.render(wPx, hPx, density, r.theme.chrome, r.theme.dark, r.size.tabWidthDp, r.size.tabEndDp, r.prefs.grain),
+        )
         if (r.size.hasKnob && slots.knob > 0) {
             rv.setImageViewBitmap(R.id.knob, KnobRenderer.render(slots.knob, r.volume.fraction, r.theme.knob, active = false))
         }
         return Result(rv, slots.knob)
+    }
+
+    data class Dots(val title: Int, val artist: Int, val label: Int)
+
+    /** Font pixel sizes from the measured display: cap height ∝ display height, capped by width. */
+    private fun dotsFor(size: WidgetSize, m: WidgetMetrics.Slots, density: Float): Dots {
+        if (!size.hasText) return Dots(1, 1, 1)
+        val byHeight = m.displayHeight * size.titleCap / 7f
+        // Pass-1 artwork is uncapped, so estimate the text column from the display instead.
+        val textWidth = m.display * (1f - size.artMaxFraction) - 8f * density
+        val byWidth = textWidth / (PixelFont.ADVANCE * size.minTitleChars)
+        val byStack = (m.displayHeight - size.stackFixedDp * density) / size.stackRows
+        val title = minOf(byHeight, byWidth, byStack, 3.2f * density).toInt().coerceAtLeast(1)
+        return Dots(
+            title = title,
+            artist = (title * 0.8f).roundToInt().coerceAtLeast(1),
+            label = (title * 0.75f).roundToInt().coerceAtLeast(1),
+        )
     }
 
     /** A knob-only partial update (animation frame). */
@@ -98,7 +119,7 @@ object WidgetRenderer {
 
     // ------------------------------------------------------------------ chrome + state
 
-    private fun base(r: Request, scale: Float, artCap: Int): RemoteViews {
+    private fun base(r: Request, scale: Float, artCap: Int, dots: Dots): RemoteViews {
         val ctx = r.context
         val t = r.theme
         val np = r.np
@@ -109,10 +130,8 @@ object WidgetRenderer {
             rv.setInt(R.id.art, "setMaxHeight", artCap)
         }
 
-        // Enclosure & material
-        rv.setInt(R.id.enclosure, "setBackgroundResource", t.enclosure)
-        rv.setViewVisibility(R.id.grain, if (Build.VERSION.SDK_INT >= 31 && r.prefs.grain) View.VISIBLE else View.GONE)
-        rv.setInt(R.id.grain, "setImageAlpha", if (t.dark) 70 else 120)
+        // Enclosure chrome bitmap is set in build(); the XML fallback only shows before the first update.
+        rv.setImageViewResource(R.id.chrome, t.enclosure)
         rv.setInt(R.id.logo, "setColorFilter", t.logo)
         if (r.size.hasGrille) rv.setInt(R.id.grille, "setColorFilter", t.grille)
         if (r.size != WidgetSize.S1x1) rv.setTextColor(R.id.brand, t.label)
@@ -122,8 +141,10 @@ object WidgetRenderer {
             for ((id, wh) in r.size.buttons) {
                 rv.setViewLayoutWidth(id, wh.first * scale, TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutHeight(id, wh.second * scale, TypedValue.COMPLEX_UNIT_DIP)
-                val pad = (wh.second * scale * 0.24f * ctx.resources.displayMetrics.density).roundToInt()
-                rv.setViewPadding(id, pad, pad, pad, pad)
+                // Glyph sits on the cap face, which is centred above the view centre (room for the shadow).
+                val hPx = wh.second * scale * ctx.resources.displayMetrics.density
+                val side = (hPx * (if (wh.first > wh.second) 0.3f else 0.31f)).roundToInt()
+                rv.setViewPadding(id, side, (hPx * 0.25f).roundToInt(), side, (hPx * 0.35f).roundToInt())
             }
         }
         for (id in listOf(R.id.btn_prev, R.id.btn_next)) {
@@ -172,6 +193,11 @@ object WidgetRenderer {
             rv.setViewVisibility(R.id.progress_row, if (np.hasSession) View.VISIBLE else View.INVISIBLE)
             rv.setViewVisibility(R.id.time_row, if (showTime) View.VISIBLE else View.GONE)
             rv.setProgressBar(R.id.progress, 1000, np.progressPermille(), false)
+            if (r.size.hasText) {
+                val ts = dots.artist * 7 * (if (r.size == WidgetSize.S4x1 || r.size == WidgetSize.S2x1) 1.25f else 1.5f)
+                rv.setTextViewTextSize(R.id.time_elapsed, TypedValue.COMPLEX_UNIT_PX, ts)
+                rv.setTextViewTextSize(R.id.time_total, TypedValue.COMPLEX_UNIT_PX, ts)
+            }
             if (showTime) {
                 val base = SystemClock.elapsedRealtime() - np.currentPositionMs()
                 rv.setChronometer(R.id.time_elapsed, base, null, np.isPlaying)
@@ -195,7 +221,8 @@ object WidgetRenderer {
             else -> (np.title ?: np.album ?: "—") to (np.artist ?: ctx.getString(R.string.unknown_artist))
         }
         if (r.size.hasText) {
-            rv.setImageViewBitmap(R.id.title, PixelFont.render(title, titleDot, s.title, r.size.titleLines, WidgetTheme.PIXEL, densityDpi = dpi))
+            val shownTitle = if (r.size == WidgetSize.S2x1 && np.hasSession) (if (np.isPlaying) "▶ " else "⏸ ") + title else title
+            rv.setImageViewBitmap(R.id.title, PixelFont.render(shownTitle, titleDot, s.title, r.size.titleLines, WidgetTheme.PIXEL, densityDpi = dpi))
             rv.setImageViewBitmap(R.id.artist, PixelFont.render(artist, artistDot, s.artist, 1, 0xFFB8B8B8.toInt(), densityDpi = dpi))
         }
         if (r.size.hasNowLabel) {

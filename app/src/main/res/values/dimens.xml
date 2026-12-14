@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="mw_screw">6dp</dimen>
-    <dimen name="mw_screw_margin">6dp</dimen>
-    <dimen name="mw_tab_w">30dp</dimen>
-    <dimen name="mw_tab_h">9dp</dimen>
-    <dimen name="mw_tab_overhang">5dp</dimen>
+    <!-- Enclosure insets: keep in sync with EnclosureRenderer.INSET_* -->
+    <dimen name="mw_enclosure_side">6dp</dimen>
+    <dimen name="mw_enclosure_top">8dp</dimen>
+    <dimen name="mw_enclosure_bottom">15dp</dimen>
 </resources>

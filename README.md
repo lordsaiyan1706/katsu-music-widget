@@ -22,7 +22,8 @@ Requirements: JDK 17+, Android SDK 35.
 ./gradlew assembleDebug            # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew testDebugUnitTest        # unit + rendering tests (writes docs/previews/*.png)
 python3 tools/update_previews.py   # refresh the widget-picker preview images from those renders
-python3 tools/gen_assets.py        # regenerate button / grille / equalizer drawables
+python3 tools/gen_assets.py        # regenerate grille / equalizer drawables
+python3 tools/gen_tactile.py       # regenerate the tactile button caps (PNG)
 ```
 
 - Kotlin 2.0, AGP 8.7, Gradle 8.14.
@@ -58,17 +59,30 @@ app/src/main/java/com/katsu/musicwidget/
 
 The design needs exact pixel typography, dithered monochrome artwork and a lit rotary knob. Glance can't produce those faithfully, so the widgets use classic `RemoteViews`:
 
-- **Static chrome is XML.** That covers:
-  - the enclosure layer-lists (soft shadow, bevel, matte face, highlight rim)
-  - the tactile button selectors, where the cap travels down and darkens when pressed and the glyph moves with it
-  - vector icons, screws, the grille perforations and the logo mark
-  - a tiled grain texture, clipped to the enclosure outline on Android 12+.
+- **The device body is one bitmap per widget instance.** `EnclosureRenderer` draws it at the exact pixel size the launcher gives. Layer-lists can't blur, so this is what gives the toy-like depth:
+  - a warm-tinted soft ambient shadow plus a contact shadow
+  - the orange slider tab
+  - a thick plastic bevel along the bottom
+  - the matte beige face with a soft top light, fine grain and a highlight rim
+  - four metal screws
+- **Tactile caps are pre-rendered PNGs** (`tools/gen_tactile.py`, xxxhdpi), each with:
+  - a blurred drop shadow
+  - a visible cylinder side
+  - a convex face with a thin outline and sheen.
+
+  The pressed variant travels down, its shadow tightens and the face darkens, and the glyph moves with it.
 - **Pixel-exact content is drawn into bitmaps:**
   - the display text, in a hand-made 5×7 font with descenders and accent folding (é → e); other scripts fall back to the system monospace font
   - Floyd–Steinberg dithered album art
   - procedural placeholders (a vinyl record when there's no artwork, a padlock when setup is needed)
   - the player's monochrome app badge
-  - the knob.
+  - the knob: a knurled beige cylinder with its own shadow and the volume arc.
+- **Text scales with the display.** The pixel-font size is computed from the measured display panel. It is the smallest of:
+  - a share of the display height, so the reference proportions hold
+  - what lets a minimum number of characters fit across
+  - what lets the whole text stack (label, title, artist, time) fit vertically.
+
+  The time readout follows the same size.
 - **Measure, then render.** `WidgetMetrics` inflates the same RemoteViews locally at the width and height the launcher reports for that instance. It reads the real slot sizes (title width, artwork, knob) and then renders bitmaps 1:1 for those slots, so text is never blurry and ellipsizes correctly. A second pass caps the artwork to a share of the display. On Android 12+ it also shrinks the buttons when the transport row would overflow, for example on a narrow phone 2×2.
 
 ### Media integration
@@ -107,7 +121,7 @@ How each control degrades:
   - the knob animates with a few partial updates.
 
   Nothing wakes the app every frame. Some launchers pause or throttle widget animations, and the equalizer can be turned off in the app.
-- **Visual details that vary by version.** Grain clipping and button scaling need Android 12+. On Android 8–11 the grain is off and buttons keep their design size.
+- **Visual details that vary by version.** Button scaling to the widget size needs Android 12+. On Android 8–11 buttons keep their design size; the enclosure, shadows and grain render the same everywhere.
 - **Launcher variance.** Cell sizes differ between launchers. Layouts use weights and re-measure on resize (`onAppWidgetOptionsChanged`); very small custom sizes can still truncate text, which then ellipsizes.
 
 ## Testing

@@ -4,40 +4,25 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="2dp">
+    android:padding="0dp">
 
     <ImageView
-        android:id="@+id/tab"
-        android:layout_width="@dimen/mw_tab_w"
-        android:layout_height="@dimen/mw_tab_h"
-        android:layout_gravity="top|end"
-        android:layout_marginEnd="34dp"
-        android:src="@drawable/tab_accent"
+        android:id="@+id/chrome"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:scaleType="fitXY"
+        android:src="@drawable/enclosure_light"
         android:importantForAccessibility="no" />
 
     <FrameLayout
         android:id="@+id/enclosure"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="@dimen/mw_tab_overhang"
-        android:background="@drawable/enclosure_light"
-        android:clipToOutline="true">
+        android:layout_marginStart="6dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="6dp"
+        android:layout_marginBottom="15dp">
 
-        <ImageView
-            android:id="@+id/grain"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_marginStart="1.5dp"
-            android:layout_marginEnd="1.5dp"
-            android:layout_marginBottom="4dp"
-            android:alpha="0.55"
-            android:scaleType="fitXY"
-            android:src="@drawable/enclosure_grain"
-            android:visibility="gone"
-            android:importantForAccessibility="no" />
-
-        <include layout="@layout/widget_screws" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -47,7 +32,7 @@
             android:paddingStart="16dp"
             android:paddingTop="9dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="12dp">
+            android:paddingBottom="7dp">
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -55,8 +40,8 @@
                 android:orientation="vertical">
                 <ImageView
                     android:id="@+id/logo"
-                    android:layout_width="18dp"
-                    android:layout_height="8dp"
+                    android:layout_width="24dp"
+                    android:layout_height="11dp"
                     android:scaleType="fitStart"
                     android:src="@drawable/ic_logo"
                     android:importantForAccessibility="no" />
@@ -69,7 +54,7 @@
                     android:lineSpacingMultiplier="0.92"
                     android:text="@string/brand_two_line"
                     android:textColor="@color/mw_text"
-                    android:textSize="6.5sp" />
+                    android:textSize="7.5sp" />
             </LinearLayout>
 
             <ImageView
@@ -144,42 +129,54 @@
 
                 <ImageButton
                     android:id="@+id/btn_prev"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="29dp"
+                    android:layout_height="29dp"
                     android:layout_marginStart="0dp"
                     android:background="@drawable/btn_round_light"
                     android:contentDescription="@string/cd_previous"
-                    android:padding="5.8dp"
+                    android:paddingLeft="9.0dp"
+                    android:paddingRight="9.0dp"
+                    android:paddingTop="7.2dp"
+                    android:paddingBottom="10.1dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_prev_btn" />
                 <ImageButton
                     android:id="@+id/btn_play"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:layout_marginStart="3dp"
                     android:background="@drawable/btn_round_accent"
                     android:contentDescription="@string/cd_play_pause"
-                    android:padding="6.7dp"
+                    android:paddingLeft="10.5dp"
+                    android:paddingRight="10.5dp"
+                    android:paddingTop="8.5dp"
+                    android:paddingBottom="11.9dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_play_pause_btn" />
                 <ImageButton
                     android:id="@+id/btn_next"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="29dp"
+                    android:layout_height="29dp"
                     android:layout_marginStart="3dp"
                     android:background="@drawable/btn_round_light"
                     android:contentDescription="@string/cd_next"
-                    android:padding="5.8dp"
+                    android:paddingLeft="9.0dp"
+                    android:paddingRight="9.0dp"
+                    android:paddingTop="7.2dp"
+                    android:paddingBottom="10.1dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_next_btn" />
                 <ImageButton
                     android:id="@+id/btn_like"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="29dp"
+                    android:layout_height="29dp"
                     android:layout_marginStart="7dp"
                     android:background="@drawable/btn_square_light"
                     android:contentDescription="@string/cd_like"
-                    android:padding="5.8dp"
+                    android:paddingLeft="9.0dp"
+                    android:paddingRight="9.0dp"
+                    android:paddingTop="7.2dp"
+                    android:paddingBottom="10.1dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_heart_btn" />
             </LinearLayout>

@@ -6,6 +6,7 @@ import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import com.katsu.musicwidget.R
 import com.katsu.musicwidget.prefs.Prefs
+import com.katsu.musicwidget.render.EnclosureRenderer
 import com.katsu.musicwidget.render.KnobRenderer
 
 /**
@@ -25,6 +26,7 @@ data class WidgetTheme(
     @ColorInt val grille: Int,
     @ColorInt val logo: Int,
     val knob: KnobRenderer.Style,
+    val chrome: EnclosureRenderer.Palette,
 ) {
     companion object {
         const val ACCENT = 0xFFFF6A00.toInt()
@@ -38,11 +40,12 @@ data class WidgetTheme(
             buttonSquare = R.drawable.btn_square_light,
             segmentLeft = R.drawable.btn_seg_left_light,
             segmentRight = R.drawable.btn_seg_right_light,
-            icon = 0xFF222222.toInt(),
-            label = 0xFF222222.toInt(),
-            grille = 0xFF1E1E1E.toInt(),
+            icon = 0xFF1E1B18.toInt(),
+            label = 0xFF2A2622.toInt(),
+            grille = 0xFF141210.toInt(),
             logo = 0xFF161616.toInt(),
             knob = KnobRenderer.Style.LIGHT,
+            chrome = EnclosureRenderer.Palette.LIGHT,
         )
         val DARK = WidgetTheme(
             dark = true,
@@ -56,6 +59,7 @@ data class WidgetTheme(
             grille = 0xFF0C0C0D.toInt(),
             logo = 0xFFE6E4E0.toInt(),
             knob = KnobRenderer.Style.DARK,
+            chrome = EnclosureRenderer.Palette.DARK,
         )
 
         fun resolve(context: Context, prefs: Prefs = Prefs(context)): WidgetTheme = when (prefs.themeMode) {

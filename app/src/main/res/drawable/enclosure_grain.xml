@@ -1,2 +1,0 @@
-<!-- Matte grain, clipped by the enclosure outline (Android 12+). -->
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/grain_tile" android:tileMode="repeat" android:dither="false" android:filter="false"/>

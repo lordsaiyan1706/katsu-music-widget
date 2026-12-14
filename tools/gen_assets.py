@@ -5,10 +5,8 @@ Generates the repetitive drawable resources for the music widget design system.
 Run from the repository root:  python3 tools/gen_assets.py
 
 Outputs (all committed, so the build does not depend on Python):
-  * tactile button selectors (round / accent / square / segmented, light + dark)
   * speaker grille vectors (round + bar variants)
   * pixel equalizer frames + frame animation
-  * enclosure grain texture tile (PNG)
 """
 import math
 import os
@@ -163,14 +161,14 @@ def grille(name, cols, rows, spacing, r, mask=None):
     write(name, f"""<vector {NS}
     android:width="{w/2:.0f}dp" android:height="{h/2:.0f}dp"
     android:viewportWidth="{w:.1f}" android:viewportHeight="{h:.1f}">
-    <path android:fillColor="#FF1E1E1E" android:pathData="{''.join(paths)}"/>
+    <path android:fillColor="#FF141414" android:pathData="{''.join(paths)}"/>
 </vector>
 """)
 
 
-grille("grille_round.xml", 8, 8, 10, 1.9, mask=lambda x, y: x * x + y * y <= 0.27)
-grille("grille_bar.xml", 5, 9, 10, 1.9)
-grille("grille_wide.xml", 7, 7, 10, 1.9)
+grille("grille_round.xml", 6, 6, 10, 2.5, mask=lambda x, y: x * x + y * y <= 0.30)
+grille("grille_bar.xml", 4, 8, 10, 2.4)
+grille("grille_wide.xml", 6, 5, 10, 2.4)
 
 # ---------------------------------------------------------------------------
 # Pixel equalizer: segmented LED bars. 12 frames, looped by an indeterminate
@@ -224,24 +222,6 @@ write("eq_anim.xml", f"""<animation-list {NS} android:oneshot="false">
 write("eq_static.xml", eq_vector([3, 4, 6, 5, 7, 6, 4, 5, 3, 4, 2]))
 write("eq_idle.xml", eq_vector([1] * BARS, color="#FF6E6E6E"))
 
-# ---------------------------------------------------------------------------
-# Matte plastic grain tile (PNG, tiled at low alpha over the enclosure)
-# ---------------------------------------------------------------------------
-try:
-    from PIL import Image
-    random.seed(11)
-    size = 96
-    img = Image.new("LA", (size, size))
-    px = img.load()
-    for y in range(size):
-        for x in range(size):
-            v = random.random()
-            if v < 0.5:
-                px[x, y] = (0, int(random.uniform(0, 1) * 22))
-            else:
-                px[x, y] = (255, int(random.uniform(0, 1) * 30))
-    img.save(os.path.join(NODPI, "grain_tile.png"), optimize=True)
-except ImportError:
-    print("Pillow missing: grain_tile.png not regenerated")
+# Enclosure grain, screws and tab are rendered at runtime (EnclosureRenderer).
 
 print("assets generated")
