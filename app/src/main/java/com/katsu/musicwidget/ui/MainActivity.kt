@@ -49,7 +49,7 @@ class MainActivity : Activity() {
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         syncControls()
         renderPreviews()
-        WidgetUpdater.requestFullUpdate(this, 50)
+        WidgetUpdater.requestFullUpdate(this, 50, force = true)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,7 +78,7 @@ class MainActivity : Activity() {
         MediaListenerService.ensureBound(this)
         syncControls()
         handler.post(refresher)
-        WidgetUpdater.requestFullUpdate(this, 100)
+        WidgetUpdater.requestFullUpdate(this, 100, force = true)
     }
 
     override fun onPause() {

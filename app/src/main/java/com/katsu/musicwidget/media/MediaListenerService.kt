@@ -57,7 +57,7 @@ class MediaListenerService : NotificationListenerService() {
             screenOn = intent.action != Intent.ACTION_SCREEN_OFF
             if (screenOn) {
                 // Catch up immediately after the screen wakes.
-                WidgetUpdater.requestFullUpdate(context, 0)
+                WidgetUpdater.requestFullUpdate(context, 0, force = true)
             }
             restartTicker()
         }
@@ -79,10 +79,12 @@ class MediaListenerService : NotificationListenerService() {
             WidgetUpdater.requestFullUpdate(this@MediaListenerService, 400)
     }
 
+    private var tickerRunning = false
+
     private val ticker = object : Runnable {
         override fun run() {
             val np = WidgetUpdater.lastSnapshot
-            if (!connected || !screenOn || !np.isPlaying || np.durationMs <= 0) return
+            if (!connected || !screenOn || !np.isPlaying || np.durationMs <= 0) { tickerRunning = false; return }
             WidgetUpdater.updateProgress(this@MediaListenerService)
             // One progress-bar pixel step is ~duration/200; never faster than 1s, never slower than 5s.
             val interval = (np.durationMs / 200).coerceIn(1000L, 5000L)
@@ -108,20 +110,21 @@ class MediaListenerService : NotificationListenerService() {
         contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, volumeObserver)
         getSystemService(android.media.AudioManager::class.java)?.registerAudioDeviceCallback(deviceCallback, handler)
 
-        WidgetUpdater.requestFullUpdate(this, 0)
+        WidgetUpdater.requestFullUpdate(this, 0, force = true)
         restartTicker()
     }
 
     override fun onListenerDisconnected() {
         connected = false
         handler.removeCallbacks(ticker)
+        tickerRunning = false
         runCatching { getSystemService(MediaSessionManager::class.java).removeOnActiveSessionsChangedListener(sessionsListener) }
         runCatching { unregisterReceiver(screenReceiver) }
         runCatching { unregisterReceiver(volumeReceiver) }
         runCatching { contentResolver.unregisterContentObserver(volumeObserver) }
         runCatching { getSystemService(android.media.AudioManager::class.java)?.unregisterAudioDeviceCallback(deviceCallback) }
         detachAll()
-        WidgetUpdater.requestFullUpdate(this)
+        WidgetUpdater.requestFullUpdate(this, force = true)
         // Ask the system to bind us again (e.g. after an app update). Ignored if access was revoked.
         runCatching { requestRebind(MediaSessions.listenerComponent(this)) }
     }
@@ -130,7 +133,7 @@ class MediaListenerService : NotificationListenerService() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         WidgetUpdater.onLayoutChanged()
-        WidgetUpdater.requestFullUpdate(this, 0)
+        WidgetUpdater.requestFullUpdate(this, 0, force = true)
     }
 
     private fun attach(list: List<MediaController>) {
@@ -149,9 +152,17 @@ class MediaListenerService : NotificationListenerService() {
         controllers.clear()
     }
 
+    /**
+     * Start the progress ticker if it isn't already running. Players report playback state
+     * many times a second, so this must not reset a running ticker, or it would never fire.
+     */
     private fun restartTicker() {
-        handler.removeCallbacks(ticker)
-        if (connected && screenOn && WidgetUpdater.hasProgressWidgets(this)) handler.postDelayed(ticker, 1000)
+        if (!connected || !screenOn || !WidgetUpdater.hasProgressWidgets(this)) {
+            handler.removeCallbacks(ticker); tickerRunning = false; return
+        }
+        if (tickerRunning) return
+        tickerRunning = true
+        handler.postDelayed(ticker, 1000)
     }
 
     private fun onVolumeMaybeChanged() {

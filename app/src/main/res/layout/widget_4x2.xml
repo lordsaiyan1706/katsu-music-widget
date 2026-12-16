@@ -115,6 +115,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
+                    android:animateFirstView="false"
             android:inAnimation="@anim/pixel_fade_in"
             android:outAnimation="@anim/pixel_fade_out">
             <ImageView
@@ -229,6 +230,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
+                    android:animateFirstView="false"
                     android:inAnimation="@anim/cap_fade_in"
                     android:outAnimation="@anim/cap_fade_out">
                     <ImageButton
@@ -276,6 +278,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="7dp"
+                    android:animateFirstView="false"
                     android:inAnimation="@anim/heart_in"
                     android:outAnimation="@anim/cap_fade_out">
                     <ImageButton

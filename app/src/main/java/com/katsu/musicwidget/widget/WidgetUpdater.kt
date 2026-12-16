@@ -15,6 +15,7 @@ import com.katsu.musicwidget.design.WidgetTheme
 import com.katsu.musicwidget.media.MediaSessions
 import com.katsu.musicwidget.media.NowPlaying
 import com.katsu.musicwidget.prefs.Prefs
+import com.katsu.musicwidget.render.DitherArt
 
 /**
  * Central place that pushes RemoteViews to every placed widget.
@@ -61,13 +62,26 @@ object WidgetUpdater {
      * Debounced full refresh of every widget. If [pending] is given (from a
      * receiver's goAsync), it is finished once the refresh has run.
      */
-    fun requestFullUpdate(context: Context, delayMs: Long = 80, pending: BroadcastReceiver.PendingResult? = null) {
+    private var pendingForce = false
+
+    /**
+     * Debounced refresh of every widget. Unless [force]d, it is skipped when nothing
+     * visible changed: players report playback state many times a second, and a full
+     * update makes some launchers rebuild the whole widget. Progress is handled by the
+     * cheap partial ticker instead. Force it for theme / settings / layout changes.
+     */
+    fun requestFullUpdate(
+        context: Context, delayMs: Long = 80, pending: BroadcastReceiver.PendingResult? = null, force: Boolean = false,
+    ) {
         val app = context.applicationContext
         pending?.let { pendingResults += it }
         pendingFull?.let { main.removeCallbacks(it) }
+        pendingForce = pendingForce || force
         val r = Runnable {
             pendingFull = null
-            try { updateAll(app) } catch (e: Exception) { Log.w(TAG, "update failed", e) }
+            val forced = pendingForce
+            pendingForce = false
+            try { updateAll(app, force = forced) } catch (e: Exception) { Log.w(TAG, "update failed", e) }
             pendingResults.forEach { runCatching { it.finish() } }
             pendingResults.clear()
         }
@@ -75,9 +89,14 @@ object WidgetUpdater {
         main.postDelayed(r, delayMs)
     }
 
-    /** Immediately render every widget (or only [onlyIds] of [onlySize]). */
-    fun updateAll(context: Context, override: NowPlaying? = null) {
+    /** Render every widget now; with [force] false, only if something visible changed. */
+    fun updateAll(context: Context, override: NowPlaying? = null, force: Boolean = true) {
         val np = override ?: MediaSessions.snapshot(context)
+        if (!force && override == null && looksTheSame(lastSnapshot, np)) {
+            lastSnapshot = np          // keep the position fresh for the progress ticker
+            updateProgress(context)
+            return
+        }
         lastSnapshot = np
         for (size in WidgetSize.entries) {
             val ids = ids(context, size)
@@ -85,8 +104,23 @@ object WidgetUpdater {
         }
     }
 
+    /** Same track, artwork, states and route, and the position hasn't jumped (no seek). */
+    private fun looksTheSame(a: NowPlaying, b: NowPlaying): Boolean {
+        fun key(n: NowPlaying) = n.copy(art = null, positionMs = 0, positionUpdateElapsed = 0, sessionActivity = null)
+        if (key(a) != key(b)) return false
+        if (a.art?.let(DitherArt::signature) != b.art?.let(DitherArt::signature)) return false
+        val now = SystemClock.elapsedRealtime()
+        return kotlin.math.abs(a.currentPositionMs(now) - b.currentPositionMs(now)) < 1500
+    }
+
+    /** Number of full widget renders so far (tests check that idle reports don't cause any). */
+    @androidx.annotation.VisibleForTesting
+    var fullRenders = 0
+        private set
+
     fun update(context: Context, size: WidgetSize, ids: IntArray, snapshot: NowPlaying? = null) {
         if (ids.isEmpty()) return
+        fullRenders++
         val np = snapshot ?: MediaSessions.snapshot(context).also { lastSnapshot = it }
         val prefs = Prefs(context)
         val theme = WidgetTheme.resolve(context, prefs)
@@ -133,7 +167,7 @@ object WidgetUpdater {
         if (targets.any { knobPx.get(it.first, 0) == 0 }) {
             // Process was restarted: no cached slot sizes yet, do a normal render.
             shownVolume = to
-            requestFullUpdate(app, 0, pending)
+            requestFullUpdate(app, 0, pending, force = true)
             return
         }
         val frames = 6

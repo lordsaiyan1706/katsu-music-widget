@@ -124,6 +124,8 @@ Each effect uses something the launcher can run without the app, so nothing runs
 | Output indicator | A tiny pixel glyph (speaker, headphones, Bluetooth, cast) right-aligned on the "Now playing" line of the 2×2 and 4×2. It updates on device connect and disconnect (`AudioDeviceCallback`). |
 | Progress | Segmented bright fill (3 on / 1 off) over a dotted track, synced to the session position. |
 
+Full updates only happen when something visible changes: the track, artwork, play/like/shuffle/repeat state, output route, a seek, or a theme/setting/size change. Players report playback state many times a second, and some launchers rebuild the whole widget on every update, so position-only reports just move the progress bar through a partial update. Flippers never animate the first view they show (`animateFirstView="false"`), so a rebuild can't replay a transition.
+
 ## Platform limitations
 
 - **No drag gestures on home-screen widgets.** RemoteViews only deliver clicks. This is why the widget knob uses tap zones plus a separate panel for dragging, as described above. Long-press is also unavailable to widgets: the launcher uses it to move or resize them.

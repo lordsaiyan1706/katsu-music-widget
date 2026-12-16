@@ -106,6 +106,27 @@ class InteractionTest {
         assertNotEquals(first, v.findViewById<ViewFlipper>(R.id.art_flipper).displayedChild)
     }
 
+    /** Regression: a fresh inflate must not play the flippers' fade-in (seen as flicker on device). */
+    @Test fun freshInflateDoesNotAnimate() {
+        val v = inflate(WidgetSize.S2x2, np(playing = true, like = NowPlaying.Toggle.ON))
+        for (id in intArrayOf(R.id.art, R.id.art_b, R.id.btn_play, R.id.btn_play_on, R.id.btn_like, R.id.btn_like_on)) {
+            assertEquals("animation on ${context.resources.getResourceEntryName(id)}", null, v.findViewById<View>(id).animation)
+        }
+    }
+
+    /** Regression: an unchanged snapshot (only position reports) must not rebuild the widget. */
+    @Test fun unchangedSnapshotSkipsFullUpdate() {
+        val awm = org.robolectric.Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(context))
+        awm.createWidget(com.katsu.musicwidget.widget.Widget2x2Provider::class.java, R.layout.widget_2x2)
+        val u = com.katsu.musicwidget.widget.WidgetUpdater
+        u.updateAll(context, force = true)
+        val n = u.fullRenders
+        repeat(5) { u.updateAll(context, force = false) }
+        assertEquals("idle reports must not re-render", n, u.fullRenders)
+        u.updateAll(context, force = true)
+        assertEquals(n + 1, u.fullRenders)
+    }
+
     @Test fun renderVolumeReadoutAndTicker() {
         val v = inflate(WidgetSize.S4x2, np(longTitle))
         val display = v.findViewById<View>(R.id.display)
