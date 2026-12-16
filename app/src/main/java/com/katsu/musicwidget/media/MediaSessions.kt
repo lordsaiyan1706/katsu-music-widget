@@ -104,6 +104,7 @@ object MediaSessions {
             speed = st?.playbackSpeed?.takeIf { it > 0f } ?: 1f,
             durationMs = md?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.coerceAtLeast(0) ?: 0L,
             sessionActivity = c.sessionActivity,
+            route = com.katsu.musicwidget.audio.AudioRoute.current(context, c),
         )
         return base.copy(
             like = likeState(c, base, prefs),
@@ -158,7 +159,9 @@ object MediaSessions {
             }
             return if (on) NowPlaying.Toggle.ON else NowPlaying.Toggle.OFF
         }
-        // Fallback: an app-local favourites list.
+        // The player has no favourite of its own. Only show a state if the user opted
+        // into app-local favourites; otherwise the heart is disabled (no fake state).
+        if (!prefs.localFavouritesEnabled) return NowPlaying.Toggle.UNSUPPORTED
         return if (prefs.isLocalFavourite(np.trackKey)) NowPlaying.Toggle.ON else NowPlaying.Toggle.OFF
     }
 

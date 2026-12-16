@@ -56,9 +56,11 @@ object PlayerCommands {
             )
             return next
         }
+        val prefs = Prefs(context)
+        if (!prefs.localFavouritesEnabled) return null // unsupported by this player: do nothing
         val snap = MediaSessions.snapshot(context)
         if (!snap.hasSession) return null
-        return Prefs(context).toggleLocalFavourite(snap.trackKey)
+        return prefs.toggleLocalFavourite(snap.trackKey)
     }
 
     fun toggleShuffle(context: Context) {

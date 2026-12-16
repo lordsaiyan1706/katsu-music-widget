@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Progress: solid pixel bar over a hatched track. -->
+<!-- Segmented pixel progress: bright 3-on/1-off fill over a dotted track. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <bitmap android:src="@drawable/track_hatch" android:tileMode="repeat" android:filter="false" android:antialias="false"/>
     </item>
     <item android:id="@android:id/progress">
-        <clip><shape><solid android:color="#FFE6E6E6"/></shape></clip>
+        <clip>
+            <bitmap android:src="@drawable/progress_fill" android:tileMode="repeat" android:filter="false" android:antialias="false"/>
+        </clip>
     </item>
 </layer-list>

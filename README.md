@@ -99,7 +99,7 @@ How each control degrades:
 | Control | Order of attempts |
 | --- | --- |
 | Play / pause, next, previous | `MediaController` transport controls → system media-key event (works even without access) |
-| Favourite ♡ | Player's own custom action (like / favourite / library / heart…) → heart or thumb `Rating` → app-local favourites list |
+| Favourite ♡ | Player's own custom action (like / favourite / library / heart…) → heart or thumb `Rating` → disabled (an app-local favourites list is available as an opt-in setting, off by default) |
 | Shuffle / repeat | Compat session modes (`MediaControllerCompat`) → player custom action → shown dimmed if unsupported |
 | Artwork | `ALBUM_ART` / `ART` / `DISPLAY_ICON` bitmaps → content URIs → pixel-art placeholder |
 | Tap on display / body | Player's `sessionActivity` → its launch intent → this app |
@@ -109,11 +109,28 @@ How each control degrades:
 - **Widget:** the left third of the knob turns volume down and the right third turns it up, by a configurable 1–3 steps. Volume is set through `AudioManager` on `STREAM_MUSIC`, or through the session's remote volume when casting. Each change animates the knob: 6 eased frames as partial updates, rotating the indicator and knurling while the arc fills and lights orange, then a settle frame. A haptic tick fires if enabled.
 - **Centre tap:** opens `VolumeActivity`, a small translucent panel with a fully draggable `KnobView`. It uses relative rotation, so grabbing it never makes the value jump, gives a haptic detent per volume step and a stronger tick at the ends, and has −/+ buttons.
 
+### Interaction details
+
+Each effect uses something the launcher can run without the app, so nothing runs per frame in the app:
+
+| Effect | How |
+| --- | --- |
+| Marquee for long titles / artists | Each line that doesn't fit is pre-rendered as 28 pixel-font frames (dwell, scroll in whole font pixels, dwell) inside a `ViewFlipper` with `autoStart`. The launcher flips them every 130 ms; title and artist scroll independently. Scrolling only runs while playing. When paused, or when the text fits, the flip interval is set to an hour and the line wraps or ellipsizes as before. Frames are `ALPHA_8` bitmaps tinted by a colour filter, to keep the payload small. |
+| Artwork change | Two artwork slots in a `ViewFlipper`. The new artwork goes into the hidden slot, and the flip uses a stepped "pixel dissolve" (a 5-step `pathInterpolator` on alpha) when the launcher re-applies the update. |
+| Play / pause | Neutral ▶ cap and orange ▶II cap are twins in a `ViewFlipper` that crossfades in 180 ms. Press-in is the cap's pressed state (instant); release fades out over 140 ms. |
+| Favourite | Outline and filled-orange hearts are twins; the filled one settles in (alpha + 0.82→1 scale, no bounce). |
+| Volume | Knob frames animate the indicator and arc, and a "VOLUME nn%" readout with a segmented level bar covers the display, both as partial updates. The readout returns to Now Playing after ~1.6 s. Haptic ticks fire per tap, and in the drag panel per volume step. |
+| Playing LED | A small lens beside the slider tab, drawn into the enclosure bitmap: lit orange with a tight glow while playing, dark otherwise. |
+| Output indicator | A tiny pixel glyph (speaker, headphones, Bluetooth, cast) right-aligned on the "Now playing" line of the 2×2 and 4×2. It updates on device connect and disconnect (`AudioDeviceCallback`). |
+| Progress | Segmented bright fill (3 on / 1 off) over a dotted track, synced to the session position. |
+
 ## Platform limitations
 
 - **No drag gestures on home-screen widgets.** RemoteViews only deliver clicks. This is why the widget knob uses tap zones plus a separate panel for dragging, as described above. Long-press is also unavailable to widgets: the launcher uses it to move or resize them.
 - **Notification access is required for metadata and third-party control.** Without it, the widgets show a *Setup needed* state, and play/pause/next/previous still work through media-key events.
-- **"Like" is not a standard media-session action.** Players expose it differently, or not at all. If nothing usable is published, ♡ saves the track to a local favourites list shown in the app.
+- **"Like" is not a standard media-session action.** Players expose it differently, or not at all. If nothing usable is published, ♡ is shown disabled rather than inventing a state. The app has an opt-in local favourites list for those players.
+- **No real audio analysis.** A true audio-reactive spectrum would need `android.media.audiofx.Visualizer`, which requires the microphone (`RECORD_AUDIO`) permission. Instead, the equalizer is a restrained, low-frequency frame loop that only runs while playing, and it doesn't claim to measure anything.
+- **Output indicator accuracy.** On Android 13+ it shows the device media is actually routed to. On older versions it is inferred from connected outputs: Bluetooth, then wired, then speaker, or cast when the session plays remotely.
 - **Shuffle and repeat state** is only readable from sessions built on the compat or Media3 APIs, or through custom actions. Otherwise the buttons still send the command but can't show the current state.
 - **Animation budget.** RemoteViews can't run arbitrary animations:
   - the equalizer is an `animation-list` looped by an indeterminate `ProgressBar` inside the launcher

@@ -36,6 +36,10 @@ object WidgetUpdater {
     /** Knob slot size per widget id, from the last full render. */
     private val knobPx = SparseIntArray()
     private val idSize = HashMap<Int, WidgetSize>()
+    /** Display panel size per widget id (for the volume readout). */
+    private val displaySize = HashMap<Int, Pair<Int, Int>>()
+    /** Artwork shown per widget id (for the dissolve between tracks). */
+    private val artMemory = HashMap<Int, WidgetRenderer.ArtMemory>()
 
     /** The volume fraction currently drawn on the knobs. */
     private var shownVolume = -1f
@@ -90,9 +94,11 @@ object WidgetUpdater {
         shownVolume = volume.fraction
         val mgr = manager(context)
         for (id in ids) {
-            val req = WidgetRenderer.Request(context, size, WidgetDims.of(mgr, id, size), np, theme, volume, prefs)
+            val mem = artMemory.getOrPut(id) { WidgetRenderer.ArtMemory() }
+            val req = WidgetRenderer.Request(context, size, WidgetDims.of(mgr, id, size), np, theme, volume, prefs, mem)
             val result = WidgetRenderer.build(req)
             knobPx.put(id, result.knobPx)
+            displaySize[id] = result.displayW to result.displayH
             idSize[id] = size
             mgr.updateAppWidget(id, result.views)
         }
@@ -112,7 +118,8 @@ object WidgetUpdater {
 
     /**
      * Animate the knobs from the drawn volume to [to]: a few eased frames with
-     * the arc lit orange, then settle back to the neutral arc.
+     * the arc lit orange and a "VOL nn%" readout over the display, then settle
+     * back to the neutral arc and the now-playing screen.
      */
     fun animateKnob(context: Context, to: Float, pending: BroadcastReceiver.PendingResult? = null) {
         val app = context.applicationContext
@@ -136,29 +143,49 @@ object WidgetUpdater {
                 if (knobAnimToken != token) return@postDelayed
                 val f = from + (to - from) * interp.getInterpolation(i / frames.toFloat())
                 shownVolume = f
-                pushKnob(app, mgr, targets, f, theme, active = true)
+                pushKnob(app, mgr, targets, f, theme, active = true, readout = true)
             }, i * 28L)
         }
         main.postDelayed({
             if (knobAnimToken == token) {
                 shownVolume = to
-                pushKnob(app, mgr, targets, to, theme, active = false)
+                pushKnob(app, mgr, targets, to, theme, active = false, readout = true)
             }
-            pending?.finish()
         }, 900L)
+        main.postDelayed({
+            // Back to the now-playing screen, unless another turn started meanwhile.
+            if (knobAnimToken == token) hideReadout(app, mgr, targets)
+            pending?.finish()
+        }, 1600L)
     }
 
-    private fun pushKnob(ctx: Context, mgr: AppWidgetManager, targets: List<Pair<Int, WidgetSize>>, f: Float, theme: WidgetTheme, active: Boolean) {
-        // Group by (size, knob px) so identical frames are rendered once.
-        targets.groupBy { (id, s) -> s to knobPx.get(id, 0) }.forEach { (key, list) ->
-            val (size, px) = key
+    private fun pushKnob(
+        ctx: Context, mgr: AppWidgetManager, targets: List<Pair<Int, WidgetSize>>,
+        f: Float, theme: WidgetTheme, active: Boolean, readout: Boolean,
+    ) {
+        val dpi = ctx.resources.displayMetrics.densityDpi
+        // Group by slot sizes so identical frames are rendered once.
+        targets.groupBy { (id, s) -> Triple(s, knobPx.get(id, 0), displaySize[id]) }.forEach { (key, list) ->
+            val (size, px, display) = key
             if (px <= 0) return@forEach
-            mgr.partiallyUpdateAppWidget(list.map { it.first }.toIntArray(), WidgetRenderer.knobFrame(ctx, size, px, f, theme, active))
+            val rv = WidgetRenderer.knobFrame(ctx, size, px, f, theme, active)
+            if (readout && display != null && display.first > 0 && display.second > 0) {
+                rv.setImageViewBitmap(com.katsu.musicwidget.R.id.vol_overlay,
+                    com.katsu.musicwidget.render.VolumeReadout.render(display.first, display.second, f, dpi))
+                rv.setViewVisibility(com.katsu.musicwidget.R.id.vol_overlay, android.view.View.VISIBLE)
+            }
+            mgr.partiallyUpdateAppWidget(list.map { it.first }.toIntArray(), rv)
+        }
+    }
+
+    private fun hideReadout(ctx: Context, mgr: AppWidgetManager, targets: List<Pair<Int, WidgetSize>>) {
+        targets.groupBy { it.second }.forEach { (size, list) ->
+            mgr.partiallyUpdateAppWidget(list.map { it.first }.toIntArray(), WidgetRenderer.volumeOverlayFrame(ctx, size, null))
         }
     }
 
     fun forget(ids: IntArray) {
-        ids.forEach { knobPx.delete(it); idSize.remove(it) }
+        ids.forEach { knobPx.delete(it); idSize.remove(it); displaySize.remove(it); artMemory.remove(it) }
     }
 
     fun onLayoutChanged() = WidgetMetrics.clear()

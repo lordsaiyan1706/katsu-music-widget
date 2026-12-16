@@ -81,7 +81,15 @@ object WidgetMetrics {
             val c = group.getChildAt(i)
             if (c.visibility == View.GONE) continue
             val lp = c.layoutParams as? ViewGroup.MarginLayoutParams
-            need += (if (c is ViewGroup) requiredWidth(c) else c.measuredWidth) + (lp?.leftMargin ?: 0) + (lp?.rightMargin ?: 0)
+            val own = when (c) {
+                // Stacked twins (the play / favourite state flippers) overlap: take the widest.
+                is android.widget.FrameLayout -> (0 until c.childCount).maxOfOrNull { j ->
+                    c.getChildAt(j).let { k -> if (k is ViewGroup) requiredWidth(k) else k.measuredWidth }
+                } ?: 0
+                is ViewGroup -> requiredWidth(c)
+                else -> c.measuredWidth
+            }
+            need += own + (lp?.leftMargin ?: 0) + (lp?.rightMargin ?: 0)
         }
         return need
     }

@@ -67,6 +67,7 @@ class MainActivity : Activity() {
         switch(R.id.sw_eq, { prefs.animatedEq }) { prefs.animatedEq = it }
         switch(R.id.sw_haptics, { prefs.haptics }) { prefs.haptics = it }
         switch(R.id.sw_sysui, { prefs.showSystemVolumeUi }) { prefs.showSystemVolumeUi = it }
+        switch(R.id.sw_localfavs, { prefs.localFavouritesEnabled }) { prefs.localFavouritesEnabled = it }
         findViewById<View>(R.id.open_knob).setOnClickListener { startActivity(Intent(this, VolumeActivity::class.java)) }
         syncControls()
     }
@@ -117,7 +118,11 @@ class MainActivity : Activity() {
 
         val favs = prefs.localFavourites().map { it.split('|').let { p -> "${p.getOrNull(1).orEmpty()} — ${p.getOrNull(2).orEmpty()}" } }.sorted()
         findViewById<TextView>(R.id.favourites).text =
-            if (favs.isEmpty()) "None yet. Tap ♡ on a widget when your player has no like button of its own." else favs.joinToString("\n")
+            when {
+                favs.isNotEmpty() -> favs.joinToString("\n")
+                prefs.localFavouritesEnabled -> "None yet. Tap ♡ on a widget when your player has no like button of its own."
+                else -> "Off. When a player has no favourite action, the widget's ♡ stays disabled instead of showing a state the player doesn't have."
+            }
     }
 
     private fun openAccessSettings() {

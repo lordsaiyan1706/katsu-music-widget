@@ -42,10 +42,19 @@ object WidgetRenderer {
         val theme: WidgetTheme,
         val volume: Volume.Level,
         val prefs: Prefs,
+        /** Per-instance memory of the artwork shown, for the dissolve between tracks. */
+        val art: ArtMemory = ArtMemory(),
     )
 
-    /** The result keeps the knob slot so knob-only animation frames can be rendered later. */
-    class Result(val views: RemoteViews, val knobPx: Int)
+    /** Which artwork slot of the flipper is showing, and what it holds. */
+    class ArtMemory {
+        var slot = -1
+        var key: String? = null
+        var bitmap: Bitmap? = null
+    }
+
+    /** The result keeps slot sizes so knob frames and the volume readout can be rendered later. */
+    class Result(val views: RemoteViews, val knobPx: Int, val displayW: Int = 0, val displayH: Int = 0)
 
     fun build(r: Request): Result {
         val ctx = r.context
@@ -58,8 +67,8 @@ object WidgetRenderer {
             // Skeleton with placeholder bitmaps of the right heights.
             base(r, btnScale, artCap, dots).also { rv ->
                 if (r.size.hasText) {
-                    rv.setImageViewBitmap(R.id.title, stub(dots.title * (7 * r.size.titleLines + (r.size.titleLines - 1))))
-                    rv.setImageViewBitmap(R.id.artist, stub(dots.artist * 7))
+                    rv.setImageViewBitmap(Ticker.firstFrame(ctx, "title"), stub(dots.title * (7 * r.size.titleLines + (r.size.titleLines - 1))))
+                    rv.setImageViewBitmap(Ticker.firstFrame(ctx, "artist"), stub(dots.artist * 7))
                 }
                 if (r.size.hasNowLabel) rv.setImageViewBitmap(R.id.now_label, stub(dots.label * 7))
                 rv.setImageViewResource(R.id.art, R.drawable.art_measure)
@@ -79,12 +88,12 @@ object WidgetRenderer {
         content(r, rv, slots, dots.title, dots.artist, dots.label)
         rv.setImageViewBitmap(
             R.id.chrome,
-            EnclosureRenderer.render(wPx, hPx, density, r.theme.chrome, r.theme.dark, r.size.tabWidthDp, r.size.tabEndDp, r.prefs.grain),
+            EnclosureRenderer.render(wPx, hPx, density, r.theme.chrome, r.theme.dark, r.size.tabWidthDp, r.size.tabEndDp, r.prefs.grain, led = r.np.isPlaying),
         )
         if (r.size.hasKnob && slots.knob > 0) {
             rv.setImageViewBitmap(R.id.knob, KnobRenderer.render(slots.knob, r.volume.fraction, r.theme.knob, active = false))
         }
-        return Result(rv, slots.knob)
+        return Result(rv, slots.knob, slots.display, slots.displayHeight)
     }
 
     data class Dots(val title: Int, val artist: Int, val label: Int)
@@ -111,6 +120,13 @@ object WidgetRenderer {
             setImageViewBitmap(R.id.knob, KnobRenderer.render(knobPx, fraction, theme.knob, active))
         }
 
+    /** Show (or hide, with a null bitmap) the temporary volume readout over the display. */
+    fun volumeOverlayFrame(context: Context, size: WidgetSize, readout: Bitmap?): RemoteViews =
+        RemoteViews(context.packageName, size.layout).apply {
+            if (readout != null) setImageViewBitmap(R.id.vol_overlay, readout)
+            setViewVisibility(R.id.vol_overlay, if (readout != null) View.VISIBLE else View.GONE)
+        }
+
     /** A progress-only partial update. */
     fun progressFrame(context: Context, size: WidgetSize, np: NowPlaying): RemoteViews =
         RemoteViews(context.packageName, size.layout).apply {
@@ -126,9 +142,13 @@ object WidgetRenderer {
         val rv = RemoteViews(ctx.packageName, r.size.layout)
 
         if (artCap > 0) {
-            rv.setInt(R.id.art, "setMaxWidth", artCap)
-            rv.setInt(R.id.art, "setMaxHeight", artCap)
+            for (id in intArrayOf(R.id.art, R.id.art_b)) {
+                rv.setInt(id, "setMaxWidth", artCap)
+                rv.setInt(id, "setMaxHeight", artCap)
+            }
         }
+        // A full update always ends any temporary volume readout.
+        rv.setViewVisibility(R.id.vol_overlay, View.GONE)
 
         // Enclosure chrome bitmap is set in build(); the XML fallback only shows before the first update.
         rv.setImageViewResource(R.id.chrome, t.enclosure)
@@ -138,35 +158,43 @@ object WidgetRenderer {
 
         // Tactile buttons (scaled to the instance size on Android 12+)
         if (Build.VERSION.SDK_INT >= 31) {
-            for ((id, wh) in r.size.buttons) {
-                rv.setViewLayoutWidth(id, wh.first * scale, TypedValue.COMPLEX_UNIT_DIP)
-                rv.setViewLayoutHeight(id, wh.second * scale, TypedValue.COMPLEX_UNIT_DIP)
-                // Glyph sits on the cap face, which is centred above the view centre (room for the shadow).
-                val hPx = wh.second * scale * ctx.resources.displayMetrics.density
-                val side = (hPx * (if (wh.first > wh.second) 0.3f else 0.31f)).roundToInt()
-                rv.setViewPadding(id, side, (hPx * 0.25f).roundToInt(), side, (hPx * 0.35f).roundToInt())
+            for ((main, wh) in r.size.buttons) {
+                // Play and favourite each have a twin cap (the other state) in a crossfading flipper.
+                val ids = when (main) {
+                    R.id.btn_play -> intArrayOf(main, R.id.btn_play_on)
+                    R.id.btn_like -> intArrayOf(main, R.id.btn_like_on)
+                    else -> intArrayOf(main)
+                }
+                for (id in ids) {
+                    rv.setViewLayoutWidth(id, wh.first * scale, TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutHeight(id, wh.second * scale, TypedValue.COMPLEX_UNIT_DIP)
+                    // Glyph sits on the cap face, which is centred above the view centre (room for the shadow).
+                    val hPx = wh.second * scale * ctx.resources.displayMetrics.density
+                    val side = (hPx * (if (wh.first > wh.second) 0.3f else 0.31f)).roundToInt()
+                    rv.setViewPadding(id, side, (hPx * 0.25f).roundToInt(), side, (hPx * 0.35f).roundToInt())
+                }
             }
         }
         for (id in listOf(R.id.btn_prev, R.id.btn_next)) {
             rv.setInt(id, "setBackgroundResource", t.buttonRound)
             rv.setInt(id, "setColorFilter", t.icon)
         }
-        // Play: orange when playing (active playback), neutral cap with ▶ when paused.
-        if (np.isPlaying) {
-            rv.setInt(R.id.btn_play, "setBackgroundResource", R.drawable.btn_round_accent)
-            rv.setImageViewResource(R.id.btn_play, R.drawable.ic_play_pause_btn)
-            rv.setInt(R.id.btn_play, "setColorFilter", 0xFFFFFFFF.toInt())
-        } else {
-            rv.setInt(R.id.btn_play, "setBackgroundResource", t.buttonRound)
-            rv.setImageViewResource(R.id.btn_play, R.drawable.ic_play_btn)
-            rv.setInt(R.id.btn_play, "setColorFilter", t.icon)
-        }
+        // Play: neutral cap with ▶ when paused, orange cap with ▶II while playing. Both caps live in a
+        // ViewFlipper; when the launcher re-applies an update, switching the child crossfades them.
+        rv.setInt(R.id.btn_play, "setBackgroundResource", t.buttonRound)
+        rv.setInt(R.id.btn_play, "setColorFilter", t.icon)
+        rv.setInt(R.id.btn_play_on, "setColorFilter", 0xFFFFFFFF.toInt())
+        rv.setDisplayedChild(R.id.play_flipper, if (np.isPlaying) 1 else 0)
         if (r.size.hasLike) {
             rv.setInt(R.id.btn_like, "setBackgroundResource", t.buttonSquare)
-            val liked = np.like == NowPlaying.Toggle.ON
-            rv.setImageViewResource(R.id.btn_like, if (liked) R.drawable.ic_heart_filled_btn else R.drawable.ic_heart_btn)
-            rv.setInt(R.id.btn_like, "setColorFilter", if (liked) WidgetTheme.ACCENT else t.icon)
-            rv.setInt(R.id.btn_like, "setImageAlpha", if (np.hasSession) 255 else 110)
+            rv.setInt(R.id.btn_like_on, "setBackgroundResource", t.buttonSquare)
+            rv.setInt(R.id.btn_like, "setColorFilter", t.icon)
+            rv.setInt(R.id.btn_like_on, "setColorFilter", WidgetTheme.ACCENT)
+            // No favourite support from the player (and no opt-in local list): disabled, never a fake state.
+            val supported = np.hasSession && np.like != NowPlaying.Toggle.UNSUPPORTED
+            rv.setBoolean(R.id.btn_like, "setEnabled", supported)
+            rv.setInt(R.id.btn_like, "setImageAlpha", if (supported) 255 else 80)
+            rv.setDisplayedChild(R.id.like_flipper, if (np.like == NowPlaying.Toggle.ON) 1 else 0)
         }
         if (r.size.hasShuffleRepeat) {
             rv.setInt(R.id.btn_shuffle, "setBackgroundResource", t.segmentLeft)
@@ -222,8 +250,9 @@ object WidgetRenderer {
         }
         if (r.size.hasText) {
             val shownTitle = if (r.size == WidgetSize.S2x1 && np.hasSession) (if (np.isPlaying) "▶ " else "⏸ ") + title else title
-            rv.setImageViewBitmap(R.id.title, PixelFont.render(shownTitle, titleDot, s.title, r.size.titleLines, WidgetTheme.PIXEL, densityDpi = dpi))
-            rv.setImageViewBitmap(R.id.artist, PixelFont.render(artist, artistDot, s.artist, 1, 0xFFB8B8B8.toInt(), densityDpi = dpi))
+            // Long lines scroll (LED-ticker marquee) while playing; otherwise wrap / ellipsize.
+            Ticker.apply(ctx, rv, R.id.title, "title", shownTitle, titleDot, s.title, r.size.titleLines, WidgetTheme.PIXEL, scroll = np.isPlaying)
+            Ticker.apply(ctx, rv, R.id.artist, "artist", artist, artistDot, s.artist, 1, 0xFFB8B8B8.toInt(), scroll = np.isPlaying)
         }
         if (r.size.hasNowLabel) {
             val label = when {
@@ -232,7 +261,7 @@ object WidgetRenderer {
                 np.isPlaying -> "▶ " + ctx.getString(R.string.state_now_playing)
                 else -> "⏸ " + ctx.getString(R.string.state_paused)
             }
-            rv.setImageViewBitmap(R.id.now_label, PixelFont.render(label, labelDot, s.label, 1, LABEL_COLOR, densityDpi = dpi))
+            rv.setImageViewBitmap(R.id.now_label, labelWithRoute(label, if (np.hasSession) routeGlyph(np) else null, labelDot, s.label, dpi))
             val badge = np.packageName?.takeIf { s.badge > 0 }?.let { DitherArt.sourceBadge(ctx, it, s.badge) }
             if (badge != null) {
                 rv.setImageViewBitmap(R.id.source_icon, badge)
@@ -249,8 +278,50 @@ object WidgetRenderer {
             np.art != null -> DitherArt.dither(np.art, np.trackKey + "#" + DitherArt.signature(np.art), grid, artPx)
             else -> DitherArt.placeholder(grid, artPx)
         }
-        rv.setImageViewBitmap(R.id.art, art)
+        showArt(rv, r.art, art, when {
+            np.access == NowPlaying.Access.MISSING -> "setup"
+            np.art != null -> np.trackKey + "#" + DitherArt.signature(np.art)
+            else -> "placeholder:" + np.trackKey
+        })
         rv.setContentDescription(R.id.display, if (np.hasSession) "$title — $artist" else title)
+    }
+
+    /**
+     * Two artwork slots in a ViewFlipper with a stepped "pixel dissolve". When the track's
+     * artwork changes, the new image goes into the hidden slot and the flipper switches to it;
+     * the launcher animates the switch when it re-applies the update.
+     */
+    private fun showArt(rv: RemoteViews, mem: ArtMemory, art: Bitmap, key: String) {
+        val slots = intArrayOf(R.id.art, R.id.art_b)
+        val old = mem.bitmap
+        val slot = when {
+            mem.slot < 0 || old == null -> 0.also { rv.setImageViewBitmap(slots[1], art) }
+            mem.key != key -> (1 - mem.slot).also { rv.setImageViewBitmap(slots[mem.slot], old) }
+            else -> mem.slot.also { rv.setImageViewBitmap(slots[1 - it], art) }
+        }
+        rv.setImageViewBitmap(slots[slot], art)
+        rv.setDisplayedChild(R.id.art_flipper, slot)
+        mem.slot = slot; mem.key = key; mem.bitmap = art
+    }
+
+    private fun routeGlyph(np: NowPlaying): Char = when (np.route) {
+        com.katsu.musicwidget.audio.AudioRoute.SPEAKER -> PixelFont.GLYPH_SPEAKER
+        com.katsu.musicwidget.audio.AudioRoute.WIRED -> PixelFont.GLYPH_HEADPHONES
+        com.katsu.musicwidget.audio.AudioRoute.BLUETOOTH -> PixelFont.GLYPH_BLUETOOTH
+        com.katsu.musicwidget.audio.AudioRoute.REMOTE -> PixelFont.GLYPH_CAST
+    }
+
+    /** "▶ Now playing" with a tiny output-device glyph right-aligned on the same line. */
+    private fun labelWithRoute(label: String, glyph: Char?, dot: Int, width: Int, dpi: Int): Bitmap {
+        if (glyph == null || width <= 0) return PixelFont.render(label, dot, width, 1, LABEL_COLOR, densityDpi = dpi)
+        val g = PixelFont.render(glyph.toString(), dot, dot * 8, 1, 0xFF8A8A8A.toInt(), densityDpi = dpi)
+        val text = PixelFont.render(label, dot, (width - g.width - dot * 3).coerceAtLeast(dot * 6), 1, LABEL_COLOR, densityDpi = dpi)
+        val out = Bitmap.createBitmap(width, maxOf(text.height, g.height), Bitmap.Config.ARGB_8888).apply { density = dpi }
+        android.graphics.Canvas(out).apply {
+            drawBitmap(text, 0f, 0f, null)
+            drawBitmap(g, (width - g.width - dot).toFloat(), 0f, null)
+        }
+        return out
     }
 
     // ------------------------------------------------------------------ interaction
@@ -259,9 +330,13 @@ object WidgetRenderer {
         val ctx = r.context
         fun action(a: String) = WidgetActionReceiver.pendingIntent(ctx, a)
         rv.setOnClickPendingIntent(R.id.btn_play, action(WidgetActionReceiver.ACTION_PLAY_PAUSE))
+        rv.setOnClickPendingIntent(R.id.btn_play_on, action(WidgetActionReceiver.ACTION_PLAY_PAUSE))
         rv.setOnClickPendingIntent(R.id.btn_prev, action(WidgetActionReceiver.ACTION_PREV))
         rv.setOnClickPendingIntent(R.id.btn_next, action(WidgetActionReceiver.ACTION_NEXT))
-        if (r.size.hasLike) rv.setOnClickPendingIntent(R.id.btn_like, action(WidgetActionReceiver.ACTION_LIKE))
+        if (r.size.hasLike) {
+            rv.setOnClickPendingIntent(R.id.btn_like, action(WidgetActionReceiver.ACTION_LIKE))
+            rv.setOnClickPendingIntent(R.id.btn_like_on, action(WidgetActionReceiver.ACTION_LIKE))
+        }
         if (r.size.hasShuffleRepeat) {
             rv.setOnClickPendingIntent(R.id.btn_shuffle, action(WidgetActionReceiver.ACTION_SHUFFLE))
             rv.setOnClickPendingIntent(R.id.btn_repeat, action(WidgetActionReceiver.ACTION_REPEAT))

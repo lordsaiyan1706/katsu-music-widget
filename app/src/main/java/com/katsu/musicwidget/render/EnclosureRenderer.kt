@@ -77,18 +77,18 @@ object EnclosureRenderer {
      */
     fun render(
         widthPx: Int, heightPx: Int, density: Float, palette: Palette, dark: Boolean,
-        tabWidthDp: Float, tabEndDp: Float, grain: Boolean,
+        tabWidthDp: Float, tabEndDp: Float, grain: Boolean, led: Boolean = false,
     ): Bitmap {
-        val key = "$widthPx:$heightPx:$density:$dark:$tabWidthDp:$tabEndDp:$grain"
+        val key = "$widthPx:$heightPx:$density:$dark:$tabWidthDp:$tabEndDp:$grain:$led"
         cache.get(key)?.let { return it }
         val bmp = Bitmap.createBitmap(widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         bmp.density = (density * 160).toInt()
-        draw(Canvas(bmp), widthPx.toFloat(), heightPx.toFloat(), density, palette, tabWidthDp, tabEndDp, grain)
+        draw(Canvas(bmp), widthPx.toFloat(), heightPx.toFloat(), density, palette, tabWidthDp, tabEndDp, grain, led)
         cache.put(key, bmp)
         return bmp
     }
 
-    private fun draw(c: Canvas, w: Float, h: Float, d: Float, p: Palette, tabW: Float, tabEnd: Float, grain: Boolean) {
+    private fun draw(c: Canvas, w: Float, h: Float, d: Float, p: Palette, tabW: Float, tabEnd: Float, grain: Boolean, led: Boolean) {
         val l = INSET_SIDE * d
         val t = INSET_TOP * d
         val r = w - INSET_SIDE * d
@@ -163,7 +163,31 @@ object EnclosureRenderer {
         paint.shader = null
         paint.style = Paint.Style.FILL
 
-        // 7. Screws.
+        // 7. Status LED, left of the slider tab: a recessed lens, lit orange while playing.
+        if (tabW > 0f) {
+            val lx = r - tabEnd * d - tabW * d - 7f * d
+            val ly = t + 5f * d
+            val lr = 1.5f * d
+            val lp = Paint(Paint.ANTI_ALIAS_FLAG)
+            lp.color = Color.argb(110, 255, 255, 255)
+            c.drawCircle(lx, ly + 0.45f * d, lr + 0.7f * d, lp)       // lower lip highlight
+            lp.color = Color.argb(160, 30, 22, 14)
+            c.drawCircle(lx, ly, lr + 0.6f * d, lp)                    // bezel
+            if (led) {
+                lp.color = Color.argb(70, 255, 106, 0)
+                lp.maskFilter = BlurMaskFilter(2.4f * d, BlurMaskFilter.Blur.NORMAL)
+                c.drawCircle(lx, ly, lr * 1.6f, lp)                    // faint glow, kept tight
+                lp.maskFilter = null
+                lp.shader = RadialGradient(lx - lr * 0.3f, ly - lr * 0.3f, lr * 1.3f,
+                    Color.rgb(255, 196, 140), Color.rgb(255, 106, 0), Shader.TileMode.CLAMP)
+            } else {
+                lp.shader = RadialGradient(lx - lr * 0.3f, ly - lr * 0.3f, lr * 1.3f,
+                    Color.rgb(120, 104, 92), Color.rgb(58, 48, 40), Shader.TileMode.CLAMP)
+            }
+            c.drawCircle(lx, ly, lr, lp)
+        }
+
+        // 8. Screws.
         val si = 9f * d
         for ((sx, sy) in listOf(l + si to t + si, r - si to t + si, l + si to faceBottom - si, r - si to faceBottom - si)) {
             screw(c, sx, sy, 3.3f * d, p)

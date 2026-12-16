@@ -71,6 +71,14 @@ class MediaListenerService : NotificationListenerService() {
         override fun onChange(selfChange: Boolean) = onVolumeMaybeChanged()
     }
 
+    /** Headphones / Bluetooth connect or disconnect: refresh the output indicator. */
+    private val deviceCallback = object : android.media.AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(added: Array<out android.media.AudioDeviceInfo>?) =
+            WidgetUpdater.requestFullUpdate(this@MediaListenerService, 400)
+        override fun onAudioDevicesRemoved(removed: Array<out android.media.AudioDeviceInfo>?) =
+            WidgetUpdater.requestFullUpdate(this@MediaListenerService, 400)
+    }
+
     private val ticker = object : Runnable {
         override fun run() {
             val np = WidgetUpdater.lastSnapshot
@@ -98,6 +106,7 @@ class MediaListenerService : NotificationListenerService() {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(volumeReceiver, volFilter, RECEIVER_EXPORTED)
         else registerReceiver(volumeReceiver, volFilter)
         contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, volumeObserver)
+        getSystemService(android.media.AudioManager::class.java)?.registerAudioDeviceCallback(deviceCallback, handler)
 
         WidgetUpdater.requestFullUpdate(this, 0)
         restartTicker()
@@ -110,6 +119,7 @@ class MediaListenerService : NotificationListenerService() {
         runCatching { unregisterReceiver(screenReceiver) }
         runCatching { unregisterReceiver(volumeReceiver) }
         runCatching { contentResolver.unregisterContentObserver(volumeObserver) }
+        runCatching { getSystemService(android.media.AudioManager::class.java)?.unregisterAudioDeviceCallback(deviceCallback) }
         detachAll()
         WidgetUpdater.requestFullUpdate(this)
         // Ask the system to bind us again (e.g. after an app update). Ignored if access was revoked.

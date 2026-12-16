@@ -23,6 +23,11 @@ object PixelFont {
     const val ROWS = 9          // 7 cap-height rows + 2 descender rows
     const val ADVANCE = 6       // 5 columns + 1 column spacing
 
+    const val GLYPH_SPEAKER = '\uE000'
+    const val GLYPH_HEADPHONES = '\uE001'
+    const val GLYPH_BLUETOOTH = '\uE002'
+    const val GLYPH_CAST = '\uE003'
+
     /** Each glyph is up to 9 space-separated rows of 5 cells; '#' = lit. */
     private val GLYPHS: Map<Char, String> = mapOf(
         ' ' to "",
@@ -123,6 +128,11 @@ object PixelFont {
         '…' to "..... ..... ..... ..... ..... ..... #.#.#",
         '▶' to "#.... ##... ###.. ####. ###.. ##... #....",
         '⏸' to "..... ##.## ##.## ##.## ##.## ##.##",
+        // Private-use glyphs: output device indicator.
+        GLYPH_SPEAKER to "...#. ..##. ###.# ###.. ###.# ..##. ...#.",
+        GLYPH_HEADPHONES to ".###. #...# #...# #...# ##.## ##.## ##.##",
+        GLYPH_BLUETOOTH to "..#.. ..##. #.#.# .###. #.#.# ..##. ..#..",
+        GLYPH_CAST to "##### ....# #...# ##..# ..#.# #.#.# ...##",
         '■' to "..... ##### ##### ##### ##### #####",
         '•' to "..... ..... .###. .###. .###.",
         '·' to "..... ..... ..... ..#..",
@@ -206,6 +216,19 @@ object PixelFont {
             }
         }
         return lines
+    }
+
+    /** True when [text] fits in [maxWidthPx] over [maxLines] without being ellipsized. */
+    fun fits(text: String, dot: Int, maxWidthPx: Int, maxLines: Int): Boolean {
+        val n = normalize(text).trim()
+        val lines = layout(n, (maxWidthPx / dot.coerceAtLeast(1)).coerceAtLeast(ADVANCE), maxLines)
+        return !(lines.lastOrNull()?.endsWith("…") == true && !n.endsWith("…"))
+    }
+
+    /** Render [text] on one line with no width limit (the source strip for scrolling). */
+    fun renderStrip(text: String, dot: Int, color: Int = 0xFFE6E6E6.toInt(), densityDpi: Int = 0): Bitmap {
+        val n = normalize(text).trim().replace(Regex("\\s+"), " ")
+        return render(n, dot, (cellWidth(n) + ADVANCE) * dot.coerceAtLeast(1), 1, color, densityDpi = densityDpi)
     }
 
     /**

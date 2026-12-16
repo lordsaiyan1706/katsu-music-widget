@@ -39,6 +39,14 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_GRAIN, true)
         set(value) = sp.edit().putBoolean(KEY_GRAIN, value).apply()
 
+    /**
+     * Keep app-local favourites for players that expose no like action. Off by default:
+     * without it the heart is disabled for such players rather than showing a made-up state.
+     */
+    var localFavouritesEnabled: Boolean
+        get() = sp.getBoolean(KEY_LOCAL_FAVS, false)
+        set(value) = sp.edit().putBoolean(KEY_LOCAL_FAVS, value).apply()
+
     /** Local favourites, for players that expose no "like" action of their own. */
     fun localFavourites(): Set<String> = sp.getStringSet(KEY_FAVS, emptySet()) ?: emptySet()
 
@@ -62,5 +70,6 @@ class Prefs(context: Context) {
         private const val KEY_SYS_UI = "system_volume_ui"
         private const val KEY_GRAIN = "grain"
         private const val KEY_FAVS = "local_favourites"
+        private const val KEY_LOCAL_FAVS = "local_favourites_enabled"
     }
 }

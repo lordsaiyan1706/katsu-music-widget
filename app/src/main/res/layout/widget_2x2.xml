@@ -138,35 +138,57 @@
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
-                                <ImageView
-                                    android:id="@+id/title"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:scaleType="fitStart" />
+                                <include layout="@layout/widget_ticker_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
 
-                                <ImageView
-                                    android:id="@+id/artist"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="3dp"
-                                    android:scaleType="fitStart" />
+                                <include layout="@layout/widget_ticker_artist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp" />
                             </LinearLayout>
 
-                            <ImageView
-                                android:id="@+id/art"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
-                                android:layout_marginStart="5dp"
-                                android:adjustViewBounds="true"
-                                android:background="@drawable/art_frame"
-                                android:padding="0.8dp"
-                                android:scaleType="fitCenter"
-                                android:importantForAccessibility="no" />
+                            <ViewFlipper
+            android:id="@+id/art_flipper"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="5dp"
+            android:inAnimation="@anim/pixel_fade_in"
+            android:outAnimation="@anim/pixel_fade_out">
+            <ImageView
+                android:id="@+id/art"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:background="@drawable/art_frame"
+                android:padding="0.8dp"
+                android:scaleType="fitCenter"
+                android:importantForAccessibility="no" />
+            <ImageView
+                android:id="@+id/art_b"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:background="@drawable/art_frame"
+                android:padding="0.8dp"
+                android:scaleType="fitCenter"
+                android:importantForAccessibility="no" />
+        </ViewFlipper>
                         </LinearLayout>
 
                         <include layout="@layout/widget_progress_row" />
                     </LinearLayout>
+                
+                    <!-- Temporary "VOL nn%" readout while the knob turns (partial updates). -->
+                    <ImageView
+                        android:id="@+id/vol_overlay"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="#FF101010"
+                        android:scaleType="fitCenter"
+                        android:visibility="gone"
+                        android:importantForAccessibility="no" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -190,11 +212,31 @@
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_prev_btn" />
 
+                    <ViewFlipper
+                    android:id="@+id/play_flipper"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="3dp"
+                    android:inAnimation="@anim/cap_fade_in"
+                    android:outAnimation="@anim/cap_fade_out">
                     <ImageButton
                         android:id="@+id/btn_play"
                         android:layout_width="35dp"
                         android:layout_height="35dp"
-                        android:layout_marginStart="3dp"
+                        android:layout_marginStart="0dp"
+                        android:background="@drawable/btn_round_light"
+                        android:contentDescription="@string/cd_play_pause"
+                        android:paddingLeft="10.8dp"
+                    android:paddingRight="10.8dp"
+                    android:paddingTop="8.8dp"
+                    android:paddingBottom="12.2dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_play_btn" />
+                    <ImageButton
+                        android:id="@+id/btn_play_on"
+                        android:layout_width="35dp"
+                        android:layout_height="35dp"
+                        android:layout_marginStart="0dp"
                         android:background="@drawable/btn_round_accent"
                         android:contentDescription="@string/cd_play_pause"
                         android:paddingLeft="10.8dp"
@@ -203,6 +245,7 @@
                     android:paddingBottom="12.2dp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_play_pause_btn" />
+                </ViewFlipper>
 
                     <ImageButton
                         android:id="@+id/btn_next"
@@ -218,11 +261,18 @@
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_next_btn" />
 
+                    <ViewFlipper
+                    android:id="@+id/like_flipper"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:inAnimation="@anim/heart_in"
+                    android:outAnimation="@anim/cap_fade_out">
                     <ImageButton
                         android:id="@+id/btn_like"
                         android:layout_width="30dp"
                         android:layout_height="30dp"
-                        android:layout_marginStart="5dp"
+                        android:layout_marginStart="0dp"
                         android:background="@drawable/btn_square_light"
                         android:contentDescription="@string/cd_like"
                         android:paddingLeft="9.3dp"
@@ -231,6 +281,20 @@
                     android:paddingBottom="10.5dp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_heart_btn" />
+                    <ImageButton
+                        android:id="@+id/btn_like_on"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_marginStart="0dp"
+                        android:background="@drawable/btn_square_light"
+                        android:contentDescription="@string/cd_like"
+                        android:paddingLeft="9.3dp"
+                    android:paddingRight="9.3dp"
+                    android:paddingTop="7.5dp"
+                    android:paddingBottom="10.5dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_heart_filled_btn" />
+                </ViewFlipper>
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Five discrete steps: fades look like an LCD dissolving rather than a smooth blend. -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:pathData="M0,0 L0.2,0 L0.2001,0.25 L0.4,0.25 L0.4001,0.5 L0.6,0.5 L0.6001,0.75 L0.8,0.75 L0.8001,1 L1,1" />

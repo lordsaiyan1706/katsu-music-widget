@@ -22,6 +22,8 @@ data class NowPlaying(
     val shuffle: Toggle = Toggle.UNSUPPORTED,
     val repeat: Repeat = Repeat.UNSUPPORTED,
     val sessionActivity: PendingIntent? = null,
+    /** Where media audio is going (tiny output indicator). */
+    val route: com.katsu.musicwidget.audio.AudioRoute = com.katsu.musicwidget.audio.AudioRoute.SPEAKER,
 ) {
     enum class Access { GRANTED, MISSING }
     enum class Toggle { ON, OFF, UNKNOWN, UNSUPPORTED }

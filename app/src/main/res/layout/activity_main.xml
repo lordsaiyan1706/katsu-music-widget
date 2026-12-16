@@ -131,6 +131,8 @@
 
         <TextView style="@style/MW.Section" android:text="Local favourites" />
 
+        <Switch android:id="@+id/sw_localfavs" style="@style/MW.Switch" android:text="@string/local_favs_switch" />
+
         <TextView
             android:id="@+id/favourites"
             style="@style/MW.Body"
