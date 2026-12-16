@@ -65,7 +65,9 @@ object Ticker {
             rv.setImageViewBitmap(ids[i], b)
             rv.setInt(ids[i], "setColorFilter", color)
         }
-        rv.setDisplayedChild(flipperId, 0)
+        // No setDisplayedChild: Android re-sends the widget's full RemoteViews on every partial
+        // update, and resetting the frame there would restart the scroll every progress tick.
+        // A freshly inflated flipper starts at frame 0 anyway.
         rv.setInt(flipperId, "setFlipInterval", if (scrolling) SCROLL_INTERVAL_MS else STILL_INTERVAL_MS)
         return scrolling
     }

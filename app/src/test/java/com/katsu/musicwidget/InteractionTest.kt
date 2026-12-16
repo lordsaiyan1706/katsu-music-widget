@@ -96,14 +96,35 @@ class InteractionTest {
         assertTrue(liked.findViewById<View>(R.id.btn_like).isEnabled)
     }
 
-    @Test fun artworkSwitchesSlotOnTrackChange() {
+    /**
+     * Regression (flicker): Android re-sends the full RemoteViews on every partial update and
+     * ViewAnimator restarts its in-animation on each setDisplayedChild, so flippers must not
+     * animate at all.
+     */
+    @Test fun flippersHaveNoAnimations() {
+        val v = inflate(WidgetSize.S4x2, np())
+        for (id in intArrayOf(R.id.art_flipper, R.id.play_flipper, R.id.like_flipper, R.id.title, R.id.artist)) {
+            val f = v.findViewById<ViewFlipper>(id)
+            assertEquals(null, f.inAnimation)
+            assertEquals(null, f.outAnimation)
+        }
+    }
+
+    /** Regression: re-sending the same views (every progress tick) must not restart the marquee. */
+    @Test fun resendKeepsMarqueePosition() {
+        val mem = WidgetRenderer.ArtMemory()
+        val v = inflate(WidgetSize.S4x1, np(longTitle), mem)
+        v.findViewById<ViewFlipper>(R.id.title).displayedChild = 12
+        inflate(WidgetSize.S4x1, np(longTitle), mem, existing = v)
+        assertEquals(12, v.findViewById<ViewFlipper>(R.id.title).displayedChild)
+    }
+
+    @Test fun artworkUpdatesInPlaceOnTrackChange() {
         val mem = WidgetRenderer.ArtMemory()
         val v = inflate(WidgetSize.S4x2, np("Track one"), mem)
-        val first = v.findViewById<ViewFlipper>(R.id.art_flipper).displayedChild
-        inflate(WidgetSize.S4x2, np("Track one"), mem, existing = v) // same track: no switch
-        assertEquals(first, v.findViewById<ViewFlipper>(R.id.art_flipper).displayedChild)
         inflate(WidgetSize.S4x2, np("Track two"), mem, existing = v)
-        assertNotEquals(first, v.findViewById<ViewFlipper>(R.id.art_flipper).displayedChild)
+        assertEquals(0, v.findViewById<ViewFlipper>(R.id.art_flipper).displayedChild)
+        assertEquals("placeholder:" + np("Track two").trackKey, mem.key)
     }
 
     /** Regression: a fresh inflate must not play the flippers' fade-in (seen as flicker on device). */

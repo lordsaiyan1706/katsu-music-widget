@@ -17,6 +17,7 @@ import com.katsu.musicwidget.render.KnobRenderer
 data class WidgetTheme(
     val dark: Boolean,
     @DrawableRes val enclosure: Int,
+    @DrawableRes val screw: Int,
     @DrawableRes val buttonRound: Int,
     @DrawableRes val buttonSquare: Int,
     @DrawableRes val segmentLeft: Int,
@@ -36,6 +37,7 @@ data class WidgetTheme(
         val LIGHT = WidgetTheme(
             dark = false,
             enclosure = R.drawable.enclosure_light,
+            screw = R.drawable.screw_light,
             buttonRound = R.drawable.btn_round_light,
             buttonSquare = R.drawable.btn_square_light,
             segmentLeft = R.drawable.btn_seg_left_light,
@@ -50,6 +52,7 @@ data class WidgetTheme(
         val DARK = WidgetTheme(
             dark = true,
             enclosure = R.drawable.enclosure_dark,
+            screw = R.drawable.screw_dark,
             buttonRound = R.drawable.btn_round_dark,
             buttonSquare = R.drawable.btn_square_dark,
             segmentLeft = R.drawable.btn_seg_left_dark,

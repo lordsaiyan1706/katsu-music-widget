@@ -129,7 +129,7 @@ object WidgetUpdater {
         val mgr = manager(context)
         for (id in ids) {
             val mem = artMemory.getOrPut(id) { WidgetRenderer.ArtMemory() }
-            val req = WidgetRenderer.Request(context, size, WidgetDims.of(mgr, id, size), np, theme, volume, prefs, mem)
+            val req = WidgetRenderer.Request(context, size, WidgetDims.of(mgr, id, size, context), np, theme, volume, prefs, mem)
             val result = WidgetRenderer.build(req)
             knobPx.put(id, result.knobPx)
             displaySize[id] = result.displayW to result.displayH

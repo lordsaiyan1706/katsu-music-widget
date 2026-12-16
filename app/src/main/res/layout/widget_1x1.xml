@@ -6,6 +6,18 @@
     android:layout_height="match_parent"
     android:padding="0dp">
 
+    <!-- Orange slider tab, tucked behind the body's top edge. -->
+    <ImageView
+        android:id="@+id/tab"
+        android:layout_width="22dp"
+        android:layout_height="14dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="1.5dp"
+        android:layout_marginEnd="22dp"
+        android:scaleType="fitXY"
+        android:src="@drawable/tab_accent"
+        android:importantForAccessibility="no" />
+
     <ImageView
         android:id="@+id/chrome"
         android:layout_width="match_parent"
@@ -13,6 +25,43 @@
         android:scaleType="fitXY"
         android:src="@drawable/enclosure_light"
         android:importantForAccessibility="no" />
+
+    <!-- Matte grain, inset so it stays inside the rounded corners. -->
+    <ImageView
+        android:id="@+id/grain"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="14dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="21dp"
+        android:scaleType="fitXY"
+        android:src="@drawable/enclosure_grain"
+        android:importantForAccessibility="no" />
+
+    <!-- Status LED: lit while playing. -->
+    <ImageView
+        android:id="@+id/led"
+        android:layout_width="9dp"
+        android:layout_height="9dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="8.5dp"
+        android:layout_marginEnd="46.5dp"
+        android:src="@drawable/led_off"
+        android:importantForAccessibility="no" />
+
+    <ImageView android:id="@+id/screw_tl" android:layout_width="9dp" android:layout_height="9dp"
+        android:layout_gravity="top|start" android:layout_marginStart="10.5dp" android:layout_marginTop="12.5dp"
+        android:src="@drawable/screw_light" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/screw_tr" android:layout_width="9dp" android:layout_height="9dp"
+        android:layout_gravity="top|end" android:layout_marginEnd="10.5dp" android:layout_marginTop="12.5dp"
+        android:src="@drawable/screw_light" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/screw_bl" android:layout_width="9dp" android:layout_height="9dp"
+        android:layout_gravity="bottom|start" android:layout_marginStart="10.5dp" android:layout_marginBottom="19.5dp"
+        android:src="@drawable/screw_light" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/screw_br" android:layout_width="9dp" android:layout_height="9dp"
+        android:layout_gravity="bottom|end" android:layout_marginEnd="10.5dp" android:layout_marginBottom="19.5dp"
+        android:src="@drawable/screw_light" android:importantForAccessibility="no" />
 
     <FrameLayout
         android:id="@+id/enclosure"
@@ -65,9 +114,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
-                    android:animateFirstView="false"
-            android:inAnimation="@anim/pixel_fade_in"
-            android:outAnimation="@anim/pixel_fade_out">
+                    android:animateFirstView="false">
             <ImageView
                 android:id="@+id/art"
                 android:layout_width="wrap_content"
@@ -122,9 +169,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="3dp"
-                    android:animateFirstView="false"
-                    android:inAnimation="@anim/cap_fade_in"
-                    android:outAnimation="@anim/cap_fade_out">
+                    android:animateFirstView="false">
                     <ImageButton
                     android:id="@+id/btn_play"
                     android:layout_width="29dp"

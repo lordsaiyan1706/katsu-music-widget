@@ -21,8 +21,18 @@ data class WidgetDims(val widthDp: Float, val heightDp: Float) {
         /** Typical portrait cell sizes, used when a launcher reports nothing. */
         fun default(size: WidgetSize) = WidgetDims(size.designWidthDp, size.designHeightDp)
 
-        fun of(manager: AppWidgetManager, id: Int, size: WidgetSize): WidgetDims =
-            from(manager.getAppWidgetOptions(id), size)
+        fun of(manager: AppWidgetManager, id: Int, size: WidgetSize, context: Context? = null): WidgetDims =
+            from(manager.getAppWidgetOptions(id), size).let { if (context != null) sane(it, context) else it }
+
+        /**
+         * Some launchers report sizes in pixels instead of dp. A widget can't be wider or
+         * taller than the screen, so a value beyond it is treated as pixels.
+         */
+        fun sane(d: WidgetDims, context: Context): WidgetDims {
+            val m = context.resources.displayMetrics
+            val maxW = maxOf(m.widthPixels, m.heightPixels) / m.density * 1.05f
+            return if (d.widthDp > maxW || d.heightDp > maxW) WidgetDims(d.widthDp / m.density, d.heightDp / m.density) else d
+        }
 
         fun from(options: Bundle?, size: WidgetSize): WidgetDims {
             if (options == null) return default(size)

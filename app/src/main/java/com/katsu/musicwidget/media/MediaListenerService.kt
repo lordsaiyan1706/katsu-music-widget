@@ -86,8 +86,10 @@ class MediaListenerService : NotificationListenerService() {
             val np = WidgetUpdater.lastSnapshot
             if (!connected || !screenOn || !np.isPlaying || np.durationMs <= 0) { tickerRunning = false; return }
             WidgetUpdater.updateProgress(this@MediaListenerService)
-            // One progress-bar pixel step is ~duration/200; never faster than 1s, never slower than 5s.
-            val interval = (np.durationMs / 200).coerceIn(1000L, 5000L)
+            // Android re-sends the whole widget on every partial update, so tick sparingly:
+            // about one progress segment per tick, between 2 and 10 s. The time readout is a
+            // Chronometer and stays exact regardless.
+            val interval = (np.durationMs / 120).coerceIn(2000L, 10000L)
             handler.postDelayed(this, interval)
         }
     }

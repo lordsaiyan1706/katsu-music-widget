@@ -16,7 +16,6 @@ import com.katsu.musicwidget.design.WidgetTheme
 import com.katsu.musicwidget.media.NowPlaying
 import com.katsu.musicwidget.prefs.Prefs
 import com.katsu.musicwidget.render.DitherArt
-import com.katsu.musicwidget.render.EnclosureRenderer
 import com.katsu.musicwidget.render.KnobRenderer
 import com.katsu.musicwidget.render.PixelFont
 import com.katsu.musicwidget.ui.MainActivity
@@ -86,10 +85,6 @@ object WidgetRenderer {
 
         val rv = base(r, btnScale, artCap, dots)
         content(r, rv, slots, dots.title, dots.artist, dots.label)
-        rv.setImageViewBitmap(
-            R.id.chrome,
-            EnclosureRenderer.render(wPx, hPx, density, r.theme.chrome, r.theme.dark, r.size.tabWidthDp, r.size.tabEndDp, r.prefs.grain, led = r.np.isPlaying),
-        )
         if (r.size.hasKnob && slots.knob > 0) {
             rv.setImageViewBitmap(R.id.knob, KnobRenderer.render(slots.knob, r.volume.fraction, r.theme.knob, active = false))
         }
@@ -150,8 +145,13 @@ object WidgetRenderer {
         // A full update always ends any temporary volume readout.
         rv.setViewVisibility(R.id.vol_overlay, View.GONE)
 
-        // Enclosure chrome bitmap is set in build(); the XML fallback only shows before the first update.
+        // Enclosure: a 9-patch the launcher scales to the widget's real size (no size guessing,
+        // no large bitmap re-sent with every update). Screws, LED and grain are small views.
         rv.setImageViewResource(R.id.chrome, t.enclosure)
+        for (id in intArrayOf(R.id.screw_tl, R.id.screw_tr, R.id.screw_bl, R.id.screw_br)) rv.setImageViewResource(id, t.screw)
+        rv.setImageViewResource(R.id.led, if (np.isPlaying) R.drawable.led_on else R.drawable.led_off)
+        rv.setViewVisibility(R.id.grain, if (r.prefs.grain) View.VISIBLE else View.GONE)
+        rv.setInt(R.id.grain, "setImageAlpha", if (t.dark) 150 else 255)
         rv.setInt(R.id.logo, "setColorFilter", t.logo)
         if (r.size.hasGrille) rv.setInt(R.id.grille, "setColorFilter", t.grille)
         if (r.size != WidgetSize.S1x1) rv.setTextColor(R.id.brand, t.label)
@@ -179,8 +179,8 @@ object WidgetRenderer {
             rv.setInt(id, "setBackgroundResource", t.buttonRound)
             rv.setInt(id, "setColorFilter", t.icon)
         }
-        // Play: neutral cap with ▶ when paused, orange cap with ▶II while playing. Both caps live in a
-        // ViewFlipper; when the launcher re-applies an update, switching the child crossfades them.
+        // Play: neutral cap with ▶ when paused, orange cap with ▶II while playing (two caps in a
+        // ViewFlipper with no animations: re-sent on every update, any animation would flicker).
         rv.setInt(R.id.btn_play, "setBackgroundResource", t.buttonRound)
         rv.setInt(R.id.btn_play, "setColorFilter", t.icon)
         rv.setInt(R.id.btn_play_on, "setColorFilter", 0xFFFFFFFF.toInt())
@@ -287,21 +287,14 @@ object WidgetRenderer {
     }
 
     /**
-     * Two artwork slots in a ViewFlipper with a stepped "pixel dissolve". When the track's
-     * artwork changes, the new image goes into the hidden slot and the flipper switches to it;
-     * the launcher animates the switch when it re-applies the update.
+     * Artwork always lives in the first slot. Android re-sends a widget's whole
+     * RemoteViews on every update, partial ones included, so any flipper animation would
+     * replay on every progress tick and flicker. Changes are therefore instant.
      */
     private fun showArt(rv: RemoteViews, mem: ArtMemory, art: Bitmap, key: String) {
-        val slots = intArrayOf(R.id.art, R.id.art_b)
-        val old = mem.bitmap
-        val slot = when {
-            mem.slot < 0 || old == null -> 0.also { rv.setImageViewBitmap(slots[1], art) }
-            mem.key != key -> (1 - mem.slot).also { rv.setImageViewBitmap(slots[mem.slot], old) }
-            else -> mem.slot.also { rv.setImageViewBitmap(slots[1 - it], art) }
-        }
-        rv.setImageViewBitmap(slots[slot], art)
-        rv.setDisplayedChild(R.id.art_flipper, slot)
-        mem.slot = slot; mem.key = key; mem.bitmap = art
+        rv.setImageViewBitmap(R.id.art, art)
+        rv.setDisplayedChild(R.id.art_flipper, 0)
+        mem.slot = 0; mem.key = key; mem.bitmap = art
     }
 
     private fun routeGlyph(np: NowPlaying): Char = when (np.route) {

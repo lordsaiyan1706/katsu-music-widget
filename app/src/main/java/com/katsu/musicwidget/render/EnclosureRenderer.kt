@@ -15,8 +15,10 @@ import android.util.LruCache
 import kotlin.random.Random
 
 /**
- * Renders the whole device body for one widget instance as a single bitmap, at
- * the exact pixel size the launcher gives it: soft ambient + contact shadow, the
+ * Draws the device body. At build time (see ChromeAssetsTest + tools/make_chrome.py)
+ * this produces the stretchable 9-patch enclosure and the screw / LED / tab images
+ * the widgets use, so the launcher scales the body to its real size and no large
+ * bitmap travels with every update. The body has: soft ambient + contact shadow, the
  * orange slider tab, a thick plastic bevel along the bottom edge, the matte face
  * with a gentle top light, fine grain, a highlight rim and four screws.
  *
@@ -77,18 +79,18 @@ object EnclosureRenderer {
      */
     fun render(
         widthPx: Int, heightPx: Int, density: Float, palette: Palette, dark: Boolean,
-        tabWidthDp: Float, tabEndDp: Float, grain: Boolean, led: Boolean = false,
+        tabWidthDp: Float, tabEndDp: Float, grain: Boolean, led: Boolean = false, screws: Boolean = true,
     ): Bitmap {
-        val key = "$widthPx:$heightPx:$density:$dark:$tabWidthDp:$tabEndDp:$grain:$led"
+        val key = "$widthPx:$heightPx:$density:$dark:$tabWidthDp:$tabEndDp:$grain:$led:$screws"
         cache.get(key)?.let { return it }
         val bmp = Bitmap.createBitmap(widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         bmp.density = (density * 160).toInt()
-        draw(Canvas(bmp), widthPx.toFloat(), heightPx.toFloat(), density, palette, tabWidthDp, tabEndDp, grain, led)
+        draw(Canvas(bmp), widthPx.toFloat(), heightPx.toFloat(), density, palette, tabWidthDp, tabEndDp, grain, led, screws)
         cache.put(key, bmp)
         return bmp
     }
 
-    private fun draw(c: Canvas, w: Float, h: Float, d: Float, p: Palette, tabW: Float, tabEnd: Float, grain: Boolean, led: Boolean) {
+    private fun draw(c: Canvas, w: Float, h: Float, d: Float, p: Palette, tabW: Float, tabEnd: Float, grain: Boolean, led: Boolean, screws: Boolean) {
         val l = INSET_SIDE * d
         val t = INSET_TOP * d
         val r = w - INSET_SIDE * d
@@ -189,7 +191,7 @@ object EnclosureRenderer {
 
         // 8. Screws.
         val si = 9f * d
-        for ((sx, sy) in listOf(l + si to t + si, r - si to t + si, l + si to faceBottom - si, r - si to faceBottom - si)) {
+        if (screws) for ((sx, sy) in listOf(l + si to t + si, r - si to t + si, l + si to faceBottom - si, r - si to faceBottom - si)) {
             screw(c, sx, sy, 3.3f * d, p)
         }
     }
@@ -212,4 +214,45 @@ object EnclosureRenderer {
         c.drawLine(x - k, y - k, x + k, y + k, paint)
         c.drawLine(x + k, y - k, x - k, y + k, paint)
     }
+
+    // ------------------------------------------------------------------ separate parts (asset export)
+
+    /** One screw with its countersink, centred in a square of [sizePx]. */
+    fun renderScrew(sizePx: Int, density: Float, palette: Palette): Bitmap =
+        Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).also {
+            screw(Canvas(it), sizePx / 2f, sizePx / 2f, 3.3f * density, palette)
+        }
+
+    /** The status LED lens (with its glow when [on]), centred in a square of [sizePx]. */
+    fun renderLed(sizePx: Int, density: Float, on: Boolean): Bitmap =
+        Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).also { b ->
+            val c = Canvas(b)
+            val lx = sizePx / 2f; val ly = sizePx / 2f; val d = density; val lr = 1.5f * d
+            val lp = Paint(Paint.ANTI_ALIAS_FLAG)
+            lp.color = Color.argb(110, 255, 255, 255); c.drawCircle(lx, ly + 0.45f * d, lr + 0.7f * d, lp)
+            lp.color = Color.argb(160, 30, 22, 14); c.drawCircle(lx, ly, lr + 0.6f * d, lp)
+            if (on) {
+                lp.color = Color.argb(70, 255, 106, 0)
+                lp.maskFilter = BlurMaskFilter(2.4f * d, BlurMaskFilter.Blur.NORMAL)
+                c.drawCircle(lx, ly, lr * 1.6f, lp)
+                lp.maskFilter = null
+                lp.shader = RadialGradient(lx - lr * 0.3f, ly - lr * 0.3f, lr * 1.3f, Color.rgb(255, 196, 140), Color.rgb(255, 106, 0), Shader.TileMode.CLAMP)
+            } else {
+                lp.shader = RadialGradient(lx - lr * 0.3f, ly - lr * 0.3f, lr * 1.3f, Color.rgb(120, 104, 92), Color.rgb(58, 48, 40), Shader.TileMode.CLAMP)
+            }
+            c.drawCircle(lx, ly, lr, lp)
+        }
+
+    /** The orange slider tab, [wPx] x [hPx] (its lower part hides behind the body). */
+    fun renderTab(wPx: Int, hPx: Int, density: Float): Bitmap =
+        Bitmap.createBitmap(wPx, hPx, Bitmap.Config.ARGB_8888).also { b ->
+            val c = Canvas(b); val d = density
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            p.shader = LinearGradient(0f, 0f, 0f, hPx.toFloat(),
+                intArrayOf(Color.rgb(255, 150, 80), Color.rgb(255, 106, 0), Color.rgb(214, 80, 0)), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            c.drawRoundRect(0f, 0f, wPx.toFloat(), hPx.toFloat() + 4 * d, 3.5f * d, 3.5f * d, p)
+            p.shader = null
+            p.color = Color.argb(110, 255, 255, 255)
+            c.drawRoundRect(2 * d, 0.8f * d, wPx - 2 * d, 1.8f * d, d, d, p)
+        }
 }

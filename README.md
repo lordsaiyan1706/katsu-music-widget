@@ -59,7 +59,7 @@ app/src/main/java/com/katsu/musicwidget/
 
 The design needs exact pixel typography, dithered monochrome artwork and a lit rotary knob. Glance can't produce those faithfully, so the widgets use classic `RemoteViews`:
 
-- **The device body is one bitmap per widget instance.** `EnclosureRenderer` draws it at the exact pixel size the launcher gives. Layer-lists can't blur, so this is what gives the toy-like depth:
+- **The device body is a 9-patch drawn by `EnclosureRenderer`** at build time; the launcher scales it to the widget's real size. Layer-lists can't blur, so this is what gives the toy-like depth:
   - a warm-tinted soft ambient shadow plus a contact shadow
   - the orange slider tab
   - a thick plastic bevel along the bottom
@@ -116,15 +116,17 @@ Each effect uses something the launcher can run without the app, so nothing runs
 | Effect | How |
 | --- | --- |
 | Marquee for long titles / artists | Each line that doesn't fit is pre-rendered as 28 pixel-font frames (dwell, scroll in whole font pixels, dwell) inside a `ViewFlipper` with `autoStart`. The launcher flips them every 130 ms; title and artist scroll independently. Scrolling only runs while playing. When paused, or when the text fits, the flip interval is set to an hour and the line wraps or ellipsizes as before. Frames are `ALPHA_8` bitmaps tinted by a colour filter, to keep the payload small. |
-| Artwork change | Two artwork slots in a `ViewFlipper`. The new artwork goes into the hidden slot, and the flip uses a stepped "pixel dissolve" (a 5-step `pathInterpolator` on alpha) when the launcher re-applies the update. |
-| Play / pause | Neutral ▶ cap and orange ▶II cap are twins in a `ViewFlipper` that crossfades in 180 ms. Press-in is the cap's pressed state (instant); release fades out over 140 ms. |
-| Favourite | Outline and filled-orange hearts are twins; the filled one settles in (alpha + 0.82→1 scale, no bounce). |
+| Artwork change | Instant. Flipper transitions were removed: see below. |
+| Play / pause | Neutral ▶ cap and orange ▶II cap swap instantly. Press-in is the cap's pressed state (instant); release fades out over 140 ms. |
+| Favourite | Outline heart ↔ filled orange heart, instant. Disabled when the player has no favourite action. |
 | Volume | Knob frames animate the indicator and arc, and a "VOLUME nn%" readout with a segmented level bar covers the display, both as partial updates. The readout returns to Now Playing after ~1.6 s. Haptic ticks fire per tap, and in the drag panel per volume step. |
-| Playing LED | A small lens beside the slider tab, drawn into the enclosure bitmap: lit orange with a tight glow while playing, dark otherwise. |
+| Playing LED | A small lens beside the slider tab: lit orange with a tight glow while playing, dark otherwise. |
 | Output indicator | A tiny pixel glyph (speaker, headphones, Bluetooth, cast) right-aligned on the "Now playing" line of the 2×2 and 4×2. It updates on device connect and disconnect (`AudioDeviceCallback`). |
 | Progress | Segmented bright fill (3 on / 1 off) over a dotted track, synced to the session position. |
 
-Full updates only happen when something visible changes: the track, artwork, play/like/shuffle/repeat state, output route, a seek, or a theme/setting/size change. Players report playback state many times a second, and some launchers rebuild the whole widget on every update, so position-only reports just move the progress bar through a partial update. Flippers never animate the first view they show (`animateFirstView="false"`), so a rebuild can't replay a transition.
+**Why there are no crossfades or dissolves.** When an app sends a partial update, Android merges it into the widget's stored RemoteViews and sends the launcher the whole thing again. `ViewAnimator.setDisplayedChild` restarts the in-animation even when the child doesn't change, so a crossfade replays on every progress tick and the widget flickers. For the same reason the marquee never resets its own frame. Full updates only happen when something visible changes (the track, artwork, play/like/shuffle/repeat state, output route, a seek, or a theme/setting/size change), and progress ticks every 2–10 s. The time readout is a `Chronometer`, so it stays exact.
+
+**Sizing.** The enclosure is a 9-patch (`enclosure_{light,dark}.9.png`, generated from `EnclosureRenderer` by `ChromeAssetsTest` + `tools/make_chrome.py`). The launcher scales it to the widget's real size, so the body never depends on the size the launcher reports. Screws, LED, tab and grain are small fixed-size views. Reported sizes larger than the screen are treated as pixels (some launchers report px instead of dp).
 
 ## Platform limitations
 

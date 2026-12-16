@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Favourite: the filled heart settles in (small, no bounce). -->
-<set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:interpolator="@android:interpolator/decelerate_cubic">
-    <alpha android:duration="160" android:fromAlpha="0" android:toAlpha="1" />
-    <scale android:duration="220" android:fromXScale="0.82" android:fromYScale="0.82"
-        android:toXScale="1" android:toYScale="1" android:pivotX="50%" android:pivotY="45%" />
-</set>
